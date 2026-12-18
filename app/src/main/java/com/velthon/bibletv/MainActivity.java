@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(BG);
         panel = new LinearLayout(this);
-        panel.setPadding(26, 18, 26, 20);
+        panel.setPadding((int) (26 * getResources().getDisplayMetrics().density / 1.5f), 18, 26, 20);
         panel.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(panel);
         setContentView(scroll);
@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
         if (code == ASK_LOCATION) Info.refresh(this, true, () -> handler.post(this::render));
     }
 
+    private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
     private TextView text(String s, int size, int colour) {
         TextView t = new TextView(this);
         t.setText(s); t.setTextSize(size); t.setTextColor(colour); t.setGravity(Gravity.CENTER_VERTICAL);
@@ -83,12 +84,12 @@ public class MainActivity extends Activity {
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 58);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(40));
         lp.setMargins(0, 3, 0, 3);
         panel.addView(line, lp);
         TextView t = text(label, 17, WHITE);
         t.setTypeface(null, Typeface.BOLD);
-        line.addView(t, new LinearLayout.LayoutParams(260, -1));
+        line.addView(t, new LinearLayout.LayoutParams(dp(170), -1));
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         line.addView(controls, new LinearLayout.LayoutParams(0, -1, 1));
@@ -97,9 +98,9 @@ public class MainActivity extends Activity {
             final String choice = values[i];
             final boolean selected = choice.equals(current);
             Button bt = new Button(this);
-            bt.setText(choices[i]); bt.setTextSize(15); bt.setAllCaps(false);
+            bt.setText(choices[i]); bt.setTextSize(14); bt.setAllCaps(false); bt.setMinHeight(0); bt.setMinimumHeight(0);
             bt.setTextColor(WHITE); bt.setPadding(2, 0, 2, 0); bt.setBackground(bg(selected, false));
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, 48, 1);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(34), 1);
             bp.setMargins(3, 3, 3, 3);
             controls.addView(bt, bp);
             bt.setOnFocusChangeListener((v, focused) -> bt.setBackground(bg(choice.equals(prefs.getString(key, def)), focused)));
@@ -120,10 +121,10 @@ public class MainActivity extends Activity {
     }
     private Button action(String label, Runnable r) {
         Button b = new Button(this);
-        b.setText(label); b.setTextSize(17); b.setTextColor(WHITE); b.setAllCaps(false);
+        b.setText(label); b.setTextSize(15); b.setTextColor(WHITE); b.setAllCaps(false); b.setPadding(dp(12), 0, dp(12), 0); b.setMinHeight(0); b.setMinimumHeight(0); b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         b.setBackground(bg(false, false));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 54);
-        p.setMargins(0, 7, 0, 0);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(38));
+        p.setMargins(0, dp(4), 0, 0);
         panel.addView(b, p);
         b.setOnClickListener(v -> r.run());
         b.setOnFocusChangeListener((v, f) -> b.setBackground(bg(false, f)));
@@ -137,7 +138,7 @@ public class MainActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.velthon_original);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(43, 44);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(30), dp(30));
         lp.rightMargin = 14;
         titleRow.addView(logo, lp);
         TextView title = text("✝  TV BIBLE SCREENSAVER v2.0   |   آيات الكتاب المقدس", 26, GOLD);

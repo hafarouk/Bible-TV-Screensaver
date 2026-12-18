@@ -495,14 +495,14 @@ public class WindowView extends View {
             if (ic != null) c.drawBitmap(ic, null, new RectF(160, 18, 250, 108), bmp);
             String temp = ip.getInt("wx_temp", 0) + (ip.getBoolean("wx_f", false) ? "°F" : "°C");
             text(c, temp, 262, 74, sansBold, 48, CREAM, 0);
-            text(c, Info.condition(code, ar), 272 + measure(temp, sansBold, 48), 72, sans, 32, CREAM, 560 - 272 - measure(temp, sansBold, 48));
+            text(c, Info.condition(code, ar), 272 + measure(temp, sansBold, 48), 72, ar ? Typeface.DEFAULT : sans, 32, CREAM, 560 - 272 - measure(temp, sansBold, 48));
         } else text(c, ar ? "الطقس" : "Weather", 262, 74, sansBold, 40, SOFT, 0);
         if (!cc.isEmpty()) flag(c, cc, 262, 92);
         text(c, place, cc.isEmpty() ? 262 : 314, 114, sans, 30, SOFT, cc.isEmpty() ? 330 : 280);
         // the next 12 hours
         String[] fc = ip.getString("wx_fc", "").split(";");
         if (Info.hasWeather(ctx) && fc.length >= 1 && !fc[0].isEmpty()) {
-            text(c, ar ? "الـ12 ساعة القادمة" : "Next 12 hr", 640, 38, sansBold, 25, GOLD, 0);
+            text(c, ar ? "الساعات الـ١٢ القادمة" : "Next 12 hr", 640, 38, ar ? Typeface.DEFAULT_BOLD : sansBold, 25, GOLD, 0);
             boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
             for (int i = 0; i < fc.length && i < 4; i++) {
                 String[] f = fc[i].split(",");
@@ -512,7 +512,7 @@ public class WindowView extends View {
                 Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
                 if (ic != null) c.drawBitmap(ic, null, new RectF(x - 28, 46, x + 28, 102), bmp);
                 String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
-                String s = hs + "  " + f[1] + "°";
+                String s = ar ? arDigits(hs + "  " + f[1]) + "°" : hs + "  " + f[1] + "°";
                 float w = measure(s, sans, 25);
                 text(c, s, x - w / 2, 124, sans, 25, CREAM, 0);
             }
@@ -531,7 +531,8 @@ public class WindowView extends View {
             paint.setStyle(Paint.Style.FILL);
             Calendar today = Calendar.getInstance();
             String date = cal.equals("orthodox") ? Church.copticDate(today, ar) : new SimpleDateFormat(ar ? "d MMMM" : "MMMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(today.getTime());
-            text(c, date, 1214, y1, sansBold, 32, GOLD, 0);
+            if (ar) date = arDigits(date);
+            text(c, date, 1214, y1, ar ? Typeface.DEFAULT_BOLD : sansBold, 32, GOLD, 0);
             Church.Feast f = Church.today(ctx);
             String[] season = Church.season(ctx);
             Church.Feast monthly = Church.monthly(ctx);
@@ -556,14 +557,21 @@ public class WindowView extends View {
         // read it in the Bible
         book(c, 1660, 46);
         String r1 = ar ? "اقرأها في" : "Read it in", r2 = ar ? "الكتاب المقدس" : "the Bible";
-        text(c, r1, 1660 - measure(r1, sansBold, 21) / 2, 96, sansBold, 21, CREAM, 0);
-        text(c, r2, 1660 - measure(r2, sansBold, 21) / 2, 120, sansBold, 21, CREAM, 0);
+        Typeface rf = ar ? Typeface.DEFAULT_BOLD : sansBold;
+        float rs = ar ? 17 : 21;
+        text(c, r1, 1660 - measure(r1, rf, rs) / 2, 96, rf, rs, CREAM, 0);
+        text(c, r2, 1660 - measure(r2, rf, rs) / 2, 120, rf, rs, CREAM, 0);
         if (qr != null) {
             paint.setColor(0xFFFFFFFF);
             c.drawRoundRect(new RectF(1712, 14, 1824, 126), 10, 10, paint);
             Paint sharp = new Paint();
             c.drawBitmap(qr, null, new RectF(1716, 18, 1820, 122), sharp);
         }
+    }
+    static String arDigits(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char ch : s.toCharArray()) b.append(ch >= '0' && ch <= '9' ? (char) ('٠' + ch - '0') : ch);
+        return b.toString();
     }
     private void divider(Canvas c, float x) { paint.setColor(0x55FFFFFF); c.drawRect(x, 24, x + 2, 116, paint); }
 
@@ -798,7 +806,7 @@ public class WindowView extends View {
         if (ok) {
             if (down) {
                 if (e.getRepeatCount() == 0) { okDownAt = now; okLongDone = false; }
-                else if (!okLongDone && now - okDownAt > 650) { okLongDone = true; open(GUIDE); }
+                else if (!okLongDone && (e.isLongPress() || now - okDownAt > 650)) { okLongDone = true; open(GUIDE); }
                 return true;
             }
             if (up) {
@@ -831,8 +839,8 @@ public class WindowView extends View {
             if (down) {
                 if (e.getRepeatCount() == 0) {
                     if (isUp) { upDownAt = now; upLongDone = false; } else { downDownAt = now; downLongDone = false; }
-                } else if (isUp && !upLongDone && now - upDownAt > 700) { upLongDone = true; ask("lang"); }
-                else if (!isUp && !downLongDone && now - downDownAt > 700) { downLongDone = true; ask("save"); }
+                } else if (isUp && !upLongDone && (e.isLongPress() || now - upDownAt > 700)) { upLongDone = true; ask("lang"); }
+                else if (!isUp && !downLongDone && (e.isLongPress() || now - downDownAt > 700)) { downLongDone = true; ask("save"); }
             }
             return true;
         }
