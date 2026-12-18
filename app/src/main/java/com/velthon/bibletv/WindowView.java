@@ -55,7 +55,7 @@ public class WindowView extends View {
     private final Random rnd = new Random();
     private Runnable exit;
 
-    private final Typeface serif, sans, sansBold;
+    private final Typeface verseEn, sans, sansBold, arabic, arabicBold, clockFace;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);   // pictures: never tinted or faded
     private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -93,9 +93,13 @@ public class WindowView extends View {
         prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE);
         setFocusable(true);
         setFocusableInTouchMode(true);
-        serif = font("fonts/playfair_semibold.ttf", Typeface.SERIF);
-        sans = font("fonts/sourcesans_regular.ttf", Typeface.SANS_SERIF);
-        sansBold = font("fonts/sourcesans_semibold.ttf", Typeface.DEFAULT_BOLD);
+        // the launcher's fonts: Google Sans for English, Noto Naskh Arabic, Sofia Sans for the clock
+        sans = font("fonts/velthon_sans.ttf", Typeface.SANS_SERIF);
+        sansBold = font("fonts/velthon_sans_medium.ttf", Typeface.DEFAULT_BOLD);
+        verseEn = sansBold;
+        arabic = font("fonts/arabic_regular.ttf", Typeface.DEFAULT);
+        arabicBold = font("fonts/arabic_bold.ttf", Typeface.DEFAULT_BOLD);
+        clockFace = font("fonts/clock_sofia.ttf", Typeface.create("sans-serif-condensed", Typeface.BOLD));
         fx = new WeatherFx(1.6f);
         tvMark = asset("tv_mark.png", 2);
         shade = glow(0xFF000000);
@@ -149,7 +153,7 @@ public class WindowView extends View {
     private void scheduleNext() { handler.removeCallbacks(advance); handler.postDelayed(advance, interval() * 1000L); }
 
     private void startMusic() {
-        String track = prefs.getString("music_track", "piano");
+        String track = prefs.getString("music_track", "paz");
         if (!running || muted || "off".equals(track)) { music.stop(); return; }
         int vol;
         try { vol = Integer.parseInt(prefs.getString("music_volume_choice", "25")); } catch (Exception e) { vol = 25; }
@@ -232,7 +236,7 @@ public class WindowView extends View {
         }
         drawVerse(c, now);
         drawBar(c);
-        if (Verses.moodIndex(mood()) >= 0 || overlay == MENU) drawMoodBar(c);
+        drawMoodBar(c);
         if (overlay == MENU) drawMenu(c);
         else if (overlay == CONFIRM) drawConfirm(c);
         else if (overlay == GUIDE) drawGuide(c);
@@ -283,17 +287,18 @@ public class WindowView extends View {
         float scale = 1f;
         Block b = new Block();
         b.v = v;
-        for (int tries = 0; tries < 8; tries++) {
-            float big = (en && ar ? 60 : 72) * scale;
-            b.en = en ? layout(v.en, serif, big, col, 1360, 1.08f) : null;
-            b.enRef = en ? layout(Verses.refEn(v.ref), sansBold, 34 * scale, GOLD, 1200, 1f) : null;
-            b.ar = ar ? layout(v.ar, Typeface.DEFAULT, (en ? 48 : 64) * scale, col, 1360, 1.15f) : null;
-            b.arRef = ar ? layout(Verses.refAr(v.ref), Typeface.DEFAULT, 32 * scale, GOLD, 1200, 1f) : null;
+        for (int tries = 0; tries < 14; tries++) {
+            float big = (en && ar ? 54 : 70) * scale;
+            b.en = en ? layout(v.en, verseEn, big, col, 1400, 1.12f) : null;
+            b.enRef = en ? layout(Verses.refEn(v.ref), sansBold, Math.max(24, 32 * scale), GOLD, 1200, 1f) : null;
+            b.ar = ar ? layout(v.ar, arabicBold, (en ? 50 : 66) * scale, col, 1400, 1.2f) : null;
+            b.arRef = ar ? layout(Verses.refAr(v.ref), arabicBold, Math.max(24, 30 * scale), GOLD, 1200, 1f) : null;
+            boolean tooMany = (b.en != null && b.en.getLineCount() > (ar ? 3 : 4)) || (b.ar != null && b.ar.getLineCount() > (en ? 3 : 4));
             float h = 0;
             if (b.en != null) h += b.en.getHeight() + 14 + b.enRef.getHeight();
             if (b.en != null && b.ar != null) h += 46;
             if (b.ar != null) h += b.ar.getHeight() + 14 + b.arRef.getHeight();
-            if (h <= room || tries == 7) {
+            if ((h <= room && !tooMany) || tries == 13) {
                 float y = 200 + (room + 140 - h) / 2;
                 b.top = y;
                 if (b.en != null) { b.y[0] = y; y += b.en.getHeight() + 14; b.y[1] = y; y += b.enRef.getHeight() + 46; }
@@ -301,7 +306,7 @@ public class WindowView extends View {
                 b.bottom = y;
                 break;
             }
-            scale *= .9f;
+            scale *= .93f;
         }
         return b;
     }
@@ -455,7 +460,7 @@ public class WindowView extends View {
     }
     private String minuteKey() {
         Calendar k = Calendar.getInstance();
-        return k.get(Calendar.DAY_OF_YEAR) + ":" + k.get(Calendar.HOUR_OF_DAY) + ":" + Info.p(getContext()).getLong("wx_at", 0) + Info.p(getContext()).getLong("hol_at", 0) + Info.p(getContext()).getLong("place_at", 0) + skyKind;
+        return k.get(Calendar.DAY_OF_YEAR) + ":" + k.get(Calendar.HOUR_OF_DAY) + ":" + k.get(Calendar.MINUTE) + ":" + Info.p(getContext()).getLong("wx_at", 0) + Info.p(getContext()).getLong("hol_at", 0) + Info.p(getContext()).getLong("place_at", 0) + skyKind;
     }
 
     private void text(Canvas c, String s, float x, float y, Typeface f, float size, int color, float max) {
@@ -482,8 +487,10 @@ public class WindowView extends View {
         c.drawRoundRect(r, 44, 44, paint);
         paint.setStyle(Paint.Style.FILL);
         // the TV mark
-        if (tvMark != null) c.drawBitmap(tvMark, null, new RectF(34, 34, 106, 106), bmp);
-        divider(c, 140);
+        if (tvMark != null) c.drawBitmap(tvMark, null, new RectF(28, 38, 92, 102), bmp);
+        divider(c, 112);
+        drawClock(c, 132, ar);
+        divider(c, 352);
         // weather now
         String cc = ip.getString("cc", "");
         String city = ip.getString("city", "");
@@ -492,29 +499,31 @@ public class WindowView extends View {
         if (Info.hasWeather(ctx)) {
             int code = ip.getInt("wx_code", 0);
             Bitmap ic = icon("wx/" + Info.icon(code, Info.night(ctx)) + ".png");
-            if (ic != null) c.drawBitmap(ic, null, new RectF(160, 18, 250, 108), bmp);
+            if (ic != null) c.drawBitmap(ic, null, new RectF(364, 22, 444, 102), bmp);
             String temp = ip.getInt("wx_temp", 0) + (ip.getBoolean("wx_f", false) ? "°F" : "°C");
-            text(c, temp, 262, 74, sansBold, 48, CREAM, 0);
-            text(c, Info.condition(code, ar), 272 + measure(temp, sansBold, 48), 72, ar ? Typeface.DEFAULT : sans, 32, CREAM, 560 - 272 - measure(temp, sansBold, 48));
-        } else text(c, ar ? "الطقس" : "Weather", 262, 74, sansBold, 40, SOFT, 0);
-        if (!cc.isEmpty()) flag(c, cc, 262, 92);
-        text(c, place, cc.isEmpty() ? 262 : 314, 114, sans, 30, SOFT, cc.isEmpty() ? 330 : 280);
+            text(c, temp, 452, 72, sansBold, 44, CREAM, 0);
+            float cx0 = 460 + measure(temp, sansBold, 44);
+            text(c, Info.condition(code, ar), cx0, 72, ar ? arabic : sans, 28, CREAM, 700 - cx0);
+        } else text(c, ar ? "الطقس" : "Weather", 452, 72, ar ? arabicBold : sansBold, 38, SOFT, 0);
+        if (!cc.isEmpty()) flag(c, cc, 452, 92);
+        text(c, place, cc.isEmpty() ? 452 : 502, 114, sans, 28, SOFT, cc.isEmpty() ? 250 : 200);
         // the next 12 hours
         String[] fc = ip.getString("wx_fc", "").split(";");
         if (Info.hasWeather(ctx) && fc.length >= 1 && !fc[0].isEmpty()) {
-            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 640, 38, ar ? Typeface.DEFAULT_BOLD : sansBold, 25, GOLD, 0);
+            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 716, 38, ar ? arabicBold : sansBold, 24, GOLD, 0);
             boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
             for (int i = 0; i < fc.length && i < 4; i++) {
                 String[] f = fc[i].split(",");
                 if (f.length < 4) continue;
                 int hr = Integer.parseInt(f[0]);
-                float x = 700 + i * 120;
+                float x = 768 + i * 104;
                 Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
-                if (ic != null) c.drawBitmap(ic, null, new RectF(x - 28, 46, x + 28, 102), bmp);
+                if (ic != null) c.drawBitmap(ic, null, new RectF(x - 26, 46, x + 26, 98), bmp);
                 String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
                 String s = ar ? arDigits(hs + "  " + f[1]) + "°" : hs + "  " + f[1] + "°";
-                float w = measure(s, sans, 25);
-                text(c, s, x - w / 2, 124, sans, 25, CREAM, 0);
+                Typeface ft = ar ? arabic : sans;
+                float w = measure(s, ft, 22);
+                text(c, s, x - w / 2, 124, ft, 22, CREAM, 0);
             }
         }
         divider(c, 1140);
@@ -532,7 +541,7 @@ public class WindowView extends View {
             Calendar today = Calendar.getInstance();
             String date = cal.equals("orthodox") ? Church.copticDate(today, ar) : new SimpleDateFormat(ar ? "d MMMM" : "MMMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(today.getTime());
             if (ar) date = arDigits(date);
-            text(c, date, 1214, y1, ar ? Typeface.DEFAULT_BOLD : sansBold, 32, GOLD, 0);
+            text(c, date, 1214, y1, ar ? arabicBold : sansBold, 30, GOLD, 0);
             Church.Feast f = Church.today(ctx);
             String[] season = Church.season(ctx);
             Church.Feast monthly = Church.monthly(ctx);
@@ -557,7 +566,7 @@ public class WindowView extends View {
         // read it in the Bible
         book(c, 1660, 46);
         String r1 = ar ? "اقرأها في" : "Read it in", r2 = ar ? "الكتاب المقدس" : "the Bible";
-        Typeface rf = ar ? Typeface.DEFAULT_BOLD : sansBold;
+        Typeface rf = ar ? arabicBold : sansBold;
         float rs = ar ? 17 : 21;
         text(c, r1, 1660 - measure(r1, rf, rs) / 2, 96, rf, rs, CREAM, 0);
         text(c, r2, 1660 - measure(r2, rf, rs) / 2, 120, rf, rs, CREAM, 0);
@@ -573,7 +582,46 @@ public class WindowView extends View {
         for (char ch : s.toCharArray()) b.append(ch >= '0' && ch <= '9' ? (char) ('٠' + ch - '0') : ch);
         return b.toString();
     }
-    private void divider(Canvas c, float x) { paint.setColor(0x55FFFFFF); c.drawRect(x, 24, x + 2, 116, paint); }
+    /** The bar's dividers are drawn in the same line as its frame. */
+    private void divider(Canvas c, float x) { paint.setColor(0x40FFFFFF); c.drawRect(x, 22, x + 2, 118, paint); }
+
+    /** The time in tall frosted-glass digits (as on the phone), AM/PM thin beside it, the date below. */
+    private void drawClock(Canvas c, float x, boolean ar) {
+        Context ctx = getContext();
+        Calendar k = Calendar.getInstance();
+        boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
+        int hr = k.get(Calendar.HOUR_OF_DAY);
+        if (!h24) { hr %= 12; if (hr == 0) hr = 12; }
+        String t = (hr < 10 ? "0" : "") + hr + ":" + (k.get(Calendar.MINUTE) < 10 ? "0" : "") + k.get(Calendar.MINUTE);
+        String ap = h24 ? "" : (k.get(Calendar.AM_PM) == Calendar.AM ? (ar ? "ص" : "AM") : (ar ? "م" : "PM"));
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(clockFace); p.setLetterSpacing(-0.07f);
+        Rect zr = new Rect();
+        p.setTextSize(1000); p.getTextBounds("0", 0, 1, zr);
+        float digitH = 70, size = 1000 * digitH / zr.height(), top = 20;
+        p.setTextSize(size);
+        Path path = new Path();
+        p.getTextPath(t, 0, t.length(), x, top - zr.top * size / 1000f, path);
+        RectF db = new RectF();
+        path.computeBounds(db, true);
+        path.offset(x - db.left, 0); db.offset(x - db.left, 0);
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setShader(new LinearGradient(0, top, 0, top + digitH, 0xF8FFFFFF, 0xA8E4ECF6, Shader.TileMode.CLAMP));
+        c.drawPath(path, fill);
+        Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        rim.setStyle(Paint.Style.STROKE); rim.setStrokeWidth(1.4f); rim.setColor(0x66FFFFFF);
+        c.drawPath(path, rim);
+        if (!ap.isEmpty()) {
+            tp.setTypeface(ar ? arabic : Typeface.create("sans-serif-light", Typeface.NORMAL)); tp.setTextSize(22); tp.setColor(0xF0FFFFFF);
+            Rect ar2 = new Rect(); tp.getTextBounds(ap, 0, ap.length(), ar2);
+            c.drawText(ap, db.right + 6, top - ar2.top, tp);
+        }
+        String date = new SimpleDateFormat(ar ? "EEE d MMM" : "EEE, MMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(k.getTime());
+        if (ar) date = arDigits(date);
+        Typeface df = ar ? arabic : sans;
+        float dw = measure(date, df, 24), right = Math.max(db.right + (ap.isEmpty() ? 0 : 34), x + dw);
+        text(c, date, x + ((right - x) - dw) / 2, 122, df, 24, SOFT, 0);
+    }
 
     private String holidayDate(String iso, boolean ar) {
         try {
@@ -603,14 +651,14 @@ public class WindowView extends View {
 
     private void drawMoodBar(Canvas c) {
         boolean picking = overlay == MENU && menuRow == 0;
-        int n = overlay == MENU ? chips() : 6;
-        int sel = overlay == MENU ? moodPick : Verses.moodIndex(mood());
+        int n = overlay == MENU ? chips() : 7;
+        int sel = overlay == MENU ? moodPick : chipOf(mood());
         float cw = 196, x0 = W / 2 - n * cw / 2, y = 952;
         paint.setColor(0xB0141418);
         c.drawRoundRect(new RectF(x0 - 24, y - 16, x0 + n * cw + 24, y + 82), 48, 48, paint);
         for (int k = 0; k < n; k++) {
-            int i = overlay == MENU ? k : k + 1;                  // chip index
-            boolean on = overlay == MENU ? i == sel : i - 1 == sel;
+            int i = k;                                            // chip index
+            boolean on = i == sel;
             float x = x0 + k * cw;
             int col = i == 0 ? 0xFF8A8F9E : i == 7 ? GOLD : Verses.MOOD_COLOR[i - 1];
             if (on) {
@@ -632,7 +680,7 @@ public class WindowView extends View {
             String ar = i == 0 ? "كل الآيات" : i == 7 ? "المحفوظة" : Verses.MOOD_AR[i - 1];
             int tc = on && (i == 1 || i == 7) ? 0xFF1A1A20 : CREAM;
             text(c, en, x + 56, y + 32, sansBold, 30, tc, cw - 72);
-            text(c, ar, x + 56, y + 64, Typeface.DEFAULT, 26, tc, cw - 72);
+            text(c, ar, x + 56, y + 64, arabic, 24, tc, cw - 72);
         }
     }
 
@@ -673,7 +721,7 @@ public class WindowView extends View {
             text(c, rows[i], r.left + 76, y + 58, sansBold, 34, CREAM, 0);
             String v = vals[i];
             if (i < 2 && f) v = "◀  " + v + "  ▶";
-            text(c, v, r.right - 76 - measure(v, i == 1 ? Typeface.DEFAULT : sans, 30), y + 57, i == 1 ? Typeface.DEFAULT : sans, 30, f ? GOLD : SOFT, 0);
+            text(c, v, r.right - 76 - measure(v, i == 1 ? arabic : sans, 30), y + 57, i == 1 ? arabic : sans, 30, f ? GOLD : SOFT, 0);
         }
     }
 
@@ -694,7 +742,7 @@ public class WindowView extends View {
             yes = "Save";
         }
         text(c, title, r.left + 50, r.top + 82, sansBold, 46, CREAM, 0);
-        text(c, b1, r.left + 50, r.top + 152, confirmKind.equals("lang") ? Typeface.DEFAULT : sans, 32, SOFT, r.width() - 100);
+        text(c, b1, r.left + 50, r.top + 152, confirmKind.equals("lang") ? arabic : sans, 32, SOFT, r.width() - 100);
         text(c, b2, r.left + 50, r.top + 198, sans, 28, 0xFF9CA0B2, r.width() - 100);
         float kx = key(c, r.left + 50, r.bottom - 112, "OK", yes, true);
         key(c, kx + 30, r.bottom - 112, "↩", confirmKind.equals("lang") ? "Keep as it is" : "Not now", false);

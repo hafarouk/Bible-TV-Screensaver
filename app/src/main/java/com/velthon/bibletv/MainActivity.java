@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(30), dp(30));
         lp.rightMargin = 14;
         titleRow.addView(logo, lp);
-        TextView title = text("✝  TV BIBLE SCREENSAVER v2.0   |   آيات الكتاب المقدس", 26, GOLD);
+        TextView title = text("✝  TV BIBLE SCREENSAVER v2.1   |   آيات الكتاب المقدس", 26, GOLD);
         title.setTypeface(null, Typeface.BOLD);
         titleRow.addView(title);
         panel.addView(titleRow);
@@ -182,10 +182,10 @@ public class MainActivity extends Activity {
         else if (!Info.canLocate(this)) action("◎   Let the app use this TV's location (more accurate)", this::askLocation);
 
         heading("MUSIC");
-        row("Background music", "music_track", new String[] {"Off", "Soft Piano", "Gentle Strings", "Peaceful Ambient"}, new String[] {"off", "piano", "strings", "ambient"}, "piano");
+        row("Background music", "music_track", new String[] {"Paz y Espacio", "Soft Piano", "Gentle Strings", "Ambient", "Off"}, new String[] {"paz", "piano", "strings", "ambient", "off"}, "paz");
         row("Music volume", "music_volume_choice", new String[] {"15%", "25%", "35%", "50%"}, new String[] {"15", "25", "35", "50"}, "25");
         action("♫  Preview selected music (press again to stop)", () -> {
-            String choice = prefs.getString("music_track", "piano");
+            String choice = prefs.getString("music_track", "paz");
             if ("off".equals(choice)) previewMusic.stop();
             else {
                 previewMusic.start(this, Integer.parseInt(prefs.getString("music_volume_choice", "25")), choice);
@@ -205,10 +205,22 @@ public class MainActivity extends Activity {
                 + "Android TV: Settings → Device Preferences → Screen saver. Some Google TV and Fire TV models block third-party screensavers.", 13, SUB);
         help.setPadding(6, 10, 0, 4);
         panel.addView(help);
-        TextView sign = text("Designed by Hany Salama  •  © Velthon Design & Development  •  SVD (1865) and KJV (1769): public domain  •  Weather: Open-Meteo  •  Holidays: Nager.Date  •  Icons: Meteocons (MIT)", 12, GOLD);
-        sign.setGravity(Gravity.CENTER);
-        sign.setPadding(0, 8, 0, 0);
-        panel.addView(sign);
+        LinearLayout foot = new LinearLayout(this);
+        foot.setGravity(Gravity.CENTER);
+        foot.setPadding(0, dp(10), 0, 0);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.velthon_footer);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        GradientDrawable tile = new GradientDrawable(); tile.setColor(0xFFFFFFFF); tile.setCornerRadius(dp(6));
+        mark.setBackground(tile);
+        mark.setPadding(dp(2), dp(2), dp(2), dp(2));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        mp.rightMargin = dp(12);
+        foot.addView(mark, mp);
+        TextView sign = text("© " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + " VELTHON Design & Development. All rights reserved.\n"
+                + "Bible texts: SVD (1865) and KJV (1769), public domain  •  Weather: Open-Meteo  •  Holidays: Nager.Date  •  Icons: Meteocons (MIT)", 12, GOLD);
+        foot.addView(sign);
+        panel.addView(foot);
     }
 
     private void chooseCity() {

@@ -25,7 +25,7 @@ look() { adb shell am start -S -W -n $P/.PreviewActivity --es set "$2"; sleep ${
 look 12_rain_night_ar "sky_test=rain,night_test=true,lang=ar,mood=,candle=auto,view=on"
 look 13_snow_day "sky_test=snow,night_test=false,lang=both"
 look 14_view_off "sky_test=snow,night_test=false,view=off,lang=en"
-look 15_clear_night "sky_test=night,night_test=true,view=on,lang=both,mood=sad"
+look 15_clear_night "sky_test=night_cloudy,night_test=true,view=on,lang=both,mood="
 look 16_storm "sky_test=storm,night_test=false,mood=,candle=on"
 look 17_fog "sky_test=fog,night_test=false,candle=auto"
 look 18_cloudy_en "sky_test=cloudy,lang=en"

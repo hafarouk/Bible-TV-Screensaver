@@ -27,7 +27,11 @@ def whole(en,ar):
  en=en.strip(); ar=ar.strip()
  if not re.search(r'[.!?][\'")\]]*$',en): return False
  if not re.search(r'[.!؟?»][\'")»]*$',ar): return False
- return not re.match(r'(And|Then|Now|So|But when|And when|Wherefore|Therefore|After|When|Also|Moreover|Furthermore)\b',en)
+ if re.match(r'(And|Then|Now|So|But when|And when|Wherefore|Therefore|After|When|Also|Moreover|Furthermore)\b',en): return False
+ # a screensaver verse should lift the heart: about God, love, peace, hope... and not about enemies, curses or a story's details
+ return bool(GOOD.search(en)) and not BAD.search(en)
+GOOD=re.compile(r'\b(God|Lord|LORD|love\w*|peace|joy\w*|faith\w*|hope|grace|merc\w+|prais\w+|bless\w*|light|heart|soul|strength|trust\w*|salvation|rejoic\w+|comfort\w*|thank\w*|good\w*|shepherd|rest|refuge|truth|life|Father|spirit|Spirit|help|kind\w*)\b')
+BAD=re.compile(r'\b(wicked\w*|evil\w*|enem\w+|destroy\w*|destruction|slay|slain|slew|wrath|curse\w*|abomination\w*|harlot\w*|whore\w*|fool\w*|churl\w*|hate\w*|hatred|vengeance|kill\w*|die|died|dead|death|perish\w*|adversar\w*|blood\w*|sword\w*|ungodly|transgressor\w*|scorner\w*|sluggard|devour\w*|burn\w*|fire|smite|smote|vomit|iniquit\w*|woe|severity|cut off|cast us off|armies|requite|none to|lie|ashes|deceived|spoil|oxen|ox|horse|unclean|answered|said unto|saith unto him|disciples|Pharisees|Jews|Jerusalem|Israel|Judah|Babylon|Egypt|Assyria\w*|daughter of|silver|gold|rooted up|sacrifice\w*|thundereth|melteth|fatherless)\b',re.I)
 def main():
  result=[]
  mood_of={r:m for m,refs in MOODS.items() for r in refs}

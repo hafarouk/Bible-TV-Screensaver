@@ -7,6 +7,20 @@ final class AmbientMusic {
  void start(Context context,int volume,String choice) {
    stop();
    if(volume<=0 || "off".equals(choice))return;
+   if("paz".equals(choice)){                       // the music from 1.71: Paz y Espacio
+     try {
+       android.content.res.AssetFileDescriptor fd=context.getAssets().openFd("music/paz_y_espacio.mp3");
+       player=new MediaPlayer();
+       player.setDataSource(fd.getFileDescriptor(),fd.getStartOffset(),fd.getLength());
+       fd.close();
+       player.setLooping(true);
+       player.prepare();
+       float level=Math.min(0.65f,Math.max(0f,volume/100f));
+       player.setVolume(level,level);
+       player.start();
+     } catch(Exception e){stop();}
+     return;
+   }
    int track="strings".equals(choice)?R.raw.music_strings:
      "ambient".equals(choice)?R.raw.music_ambient:R.raw.music_piano;
    try {
