@@ -1,22 +1,16 @@
-# Asset provenance and licensing — Bible TV v1.4
+# Asset provenance and licensing — TV Bible Screensaver 2.0
 
-## Images
-The four background paintings are *public-domain historical works* by James Tissot (1836–1902), obtained as digital reproductions from Wikimedia Commons / Brooklyn Museum in `scripts/download_artwork.py`. Their underlying artwork is public domain due to copyright term expiration. Build will fail if images cannot be fetched as valid JPEGs.
-- **Good Shepherd** — James Tissot, Brooklyn Museum / Wikimedia Commons
-- **Jesus calming the tempest** — James Tissot, Brooklyn Museum / Wikimedia Commons
-- **Let the little children come to me** — James Tissot, Brooklyn Museum / Wikimedia Commons
-- **Jesus sleeping during the tempest** — James Tissot, Brooklyn Museum / Wikimedia Commons
-
-Artwork downloads are embedded in the build APK. No network access is required to show them on TV. Before public app-store distribution, review each individual source-page rights statement and metadata (as distinct from merely checking the underlying artist's lifetime). Do not substitute modern copyrighted film stills, photos, or artwork.
+## The window
+`sky_*.jpg`, `sill_lit.png` and `sill_day.png` are made by `tools/make_skies.py` from the app's own original window scene (v1.71), with no outside photos. Each sky is the same view re-lit for the weather; the day sill has the lantern's flame put out.
 
 ## Bible texts
-The Arabic Smith–Van Dyck (1865) and English King James Version (1769), both public-domain translations. Machine-readable source: https://github.com/midvash/bible-data ; `SOURCES.md` documents licenses. Verses are paired by book/chapter/verse and built offline in the APK.
+The Arabic Smith–Van Dyck (1865) and English King James Version (1769), both public domain. Machine-readable source: https://github.com/midvash/bible-data. `scripts/build_verse_library.py` pairs them by book, chapter and verse and marks the 72 "Read me when…" mood verses.
 
-## Original branding
-`velthon_original.b64` is a proportionally downscaled, pixel-preserving rendition of the original uploaded Velthon lion V logo (including black V, lion, yellow stripe, inverted yellow triangle, yellow brackets, and VELTHON text). No altered redraw. Trademark belongs to the user. We must never use the generated lookalike versions as brand masters.
+## Weather, places and holidays (live, free, no account)
+Open-Meteo (forecast and city search), BigDataCloud (place names), ipwho.is (last-resort location), Nager.Date (public holidays).
 
-## Audio
-`scripts/prepare_media.py` synthesizes a brand-new instrumental ambient WAV generated algorithmically from basic sine wave harmonies. No external sound recordings or borrowed compositions. Opt-in playback only, off by default, stopped on exit.
+## Icons and fonts
+Weather icons: Meteocons by Bas Milius (MIT, `wx/LICENSE-meteocons.txt`). Fonts: Playfair Display and Source Sans 3 (SIL Open Font License, in `fonts/`). Flags: drawn for the app.
 
-## Distribution
-Current debug APK is for device testing. Build success does not constitute security certification, manufacturer approval, or rights clearance of third-party source-hosted reproductions for worldwide distribution.
+## Original branding and audio
+`velthon_original.b64` is the original Velthon mark. `scripts/prepare_media.py` synthesizes the original ambient music.

@@ -502,7 +502,7 @@ public class WindowView extends View {
         // the next 12 hours
         String[] fc = ip.getString("wx_fc", "").split(";");
         if (Info.hasWeather(ctx) && fc.length >= 1 && !fc[0].isEmpty()) {
-            text(c, ar ? "الساعات الـ١٢ القادمة" : "Next 12 hr", 640, 38, ar ? Typeface.DEFAULT_BOLD : sansBold, 25, GOLD, 0);
+            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 640, 38, ar ? Typeface.DEFAULT_BOLD : sansBold, 25, GOLD, 0);
             boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
             for (int i = 0; i < fc.length && i < 4; i++) {
                 String[] f = fc[i].split(",");
