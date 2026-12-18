@@ -465,10 +465,10 @@ public class WindowView extends View {
         c.drawBitmap(bar, 40, 20, bmp);
         // one gold line: under the clock, cutting its digits, and on all the way across to the other side
         float lx = 40 + lineX, ly = 20 + lineY;
-        if (goldLine == null) goldLine = new LinearGradient(lx, 0, W - 30, 0, new int[] {0xFFF0B43C, 0xFFF0B43C, 0x00F0B43C}, new float[] {0, .9f, 1}, Shader.TileMode.CLAMP);
+        if (goldLine == null) goldLine = new LinearGradient(lx, 0, W - 30, 0, new int[] {0xFFF2B640, 0xFFF2B640, 0x00F2B640}, new float[] {0, .9f, 1}, Shader.TileMode.CLAMP);
         paint.setColor(0xFF000000);
         paint.setShader(goldLine);
-        c.drawRoundRect(new RectF(lx, ly, W - 30, ly + 5), 2.5f, 2.5f, paint);
+        c.drawRoundRect(new RectF(lx - 2, ly - 2.25f, W - 30, ly + 2.25f), 2.25f, 2.25f, paint);
         paint.setShader(null);
         drawQr(c);
     }
@@ -608,7 +608,11 @@ public class WindowView extends View {
 
     private float WX = 560, lineX = 120, lineY = 158;   // where the weather column starts (just after the clock)
 
-    /** As on the phone's lock screen: tall white digits standing on one gold line, AM/PM thin beside them, the temperature and its icon above. */
+    /**
+     * Exactly the phone's lock-screen clock (SaverView): Sofia Sans digits packed tight (-0.07), solid white, cut straight
+     * at 78% of their height where the gold line runs; AM/PM thin (27% of the digit height) with its foot just above the cut;
+     * the temperature (20%) level with the top of the digits and its icon under it, both inside AM/PM's width.
+     */
     private void drawClock(Canvas c, float x, boolean ar) {
         Context ctx = getContext();
         Calendar k = Calendar.getInstance();
@@ -617,45 +621,54 @@ public class WindowView extends View {
         if (!h24) { hr %= 12; if (hr == 0) hr = 12; }
         String t = (hr < 10 ? "0" : "") + hr + ":" + (k.get(Calendar.MINUTE) < 10 ? "0" : "") + k.get(Calendar.MINUTE);
         String ap = h24 ? "" : (k.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM");
+        float clockH = 180, cut = clockH * .78f, top = 158 - cut;      // the cut (and the gold line) at bar y 158
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setTypeface(clockFace); p.setLetterSpacing(0.01f);
+        p.setTypeface(clockFace); p.setLetterSpacing(-0.07f);
         Rect zr = new Rect();
         p.setTextSize(1000); p.getTextBounds("0", 0, 1, zr);
-        float digitH = 142, line = 158, top = line + 14 - digitH;   // the gold line cuts off the digits' feet, as on the phone
-        float size = 1000 * digitH / zr.height();
+        float size = 1000 * clockH / zr.height();
         p.setTextSize(size);
         Path path = new Path();
         p.getTextPath(t, 0, t.length(), 0, top - zr.top * size / 1000f, path);
         RectF db = new RectF();
         path.computeBounds(db, true);
         path.offset(x - db.left, 0); db.offset(x - db.left, 0);
-        p.setColor(0xFFF2F2F2);
-        p.setShadowLayer(10, 0, 2, 0x80000000);
-        c.save();
-        c.clipRect(0, 0, 2000, line);
-        c.drawPath(path, p);
-        c.restore();
-        float right = db.right;
         Typeface thin = Typeface.create("sans-serif-light", Typeface.NORMAL);
-        // AM/PM thin, standing on the line; the temperature now and its icon above it (in 24-hour time, they stand alone)
-        tp.setTypeface(thin); tp.setTextSize(46); tp.setColor(0xFFF2F2F2); tp.setShadowLayer(6, 0, 2, 0xC0000000);
-        float ax = db.right + 12, aw = ap.isEmpty() ? 0 : tp.measureText(ap);
-        if (!ap.isEmpty()) c.drawText(ap, ax, line - 8, tp);
+        Paint amP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        amP.setTypeface(thin); amP.setTextSize(clockH * .27f);
+        float sideX = db.right + clockH * .045f;
+        float pw = amP.measureText(ap.isEmpty() ? "PM" : ap);
+        if (!ap.isEmpty()) {
+            Rect r = new Rect(); amP.getTextBounds(ap, 0, ap.length(), r);
+            Path pp = new Path();
+            amP.getTextPath(ap, 0, ap.length(), sideX - r.left, top + cut - clockH * .04f - r.bottom, pp);
+            path.addPath(pp);
+        }
+        Paint solid = new Paint(Paint.ANTI_ALIAS_FLAG);
+        solid.setColor(0xF2FFFFFF);
+        c.save();
+        c.clipRect(0, 0, 2000, top + cut);
+        c.drawPath(path, solid);
+        c.restore();
         SharedPreferences ip = Info.p(ctx);
         if (Info.hasWeather(ctx)) {
-            String temp = ip.getInt("wx_temp", 0) + (ip.getBoolean("wx_f", false) ? "°F" : "°C");
-            float ts = 34;
-            tp.setTextSize(ts);
-            if (aw == 0) aw = tp.measureText(temp);
-            while (tp.measureText(temp) > aw + 10 && ts > 20) { ts -= 2; tp.setTextSize(ts); }
-            float ty = ap.isEmpty() ? top + 60 : top + 34;
-            c.drawText(temp, ax + (aw - tp.measureText(temp)) / 2, ty, tp);
+            String tmp = ip.getInt("wx_temp", 0) + (ip.getBoolean("wx_f", false) ? "°F" : "°C");
+            Paint sideP = new Paint(Paint.ANTI_ALIAS_FLAG);
+            sideP.setTypeface(thin); sideP.setColor(0xF2FFFFFF);
+            float ts = clockH * .2f; sideP.setTextSize(ts);
+            while (sideP.measureText(tmp) > pw && ts > clockH * .08f) { ts *= .94f; sideP.setTextSize(ts); }
+            Rect tb = new Rect(); sideP.getTextBounds(tmp, 0, tmp.length(), tb);
+            float ty = db.top;
+            c.drawText(tmp, sideX + (pw - sideP.measureText(tmp)) / 2f, ty - tb.top, sideP);
             Bitmap ic = icon("wx/" + Info.icon(ip.getInt("wx_code", 0), Info.night(ctx)) + ".png");
-            if (ic != null) c.drawBitmap(ic, null, new RectF(ax + aw / 2 - 22, ty + 6, ax + aw / 2 + 22, ty + 50), bmp);
+            if (ic != null) {
+                float ih = Math.min(pw * .55f, clockH * .17f), iy = ty + tb.height() + clockH * .06f;
+                c.drawBitmap(ic, null, new RectF(sideX + (pw - ih) / 2f, iy, sideX + (pw + ih) / 2f, iy + ih), bmp);
+            }
         }
-        if (aw > 0) right = ax + aw;
-        lineX = x - 4; lineY = line;   // the gold line itself is drawn across the whole screen in drawBar
-        WX = Math.max(500, right + 36);   // steady: the column does not jump as the minutes change
+        float right = ap.isEmpty() && !Info.hasWeather(ctx) ? db.right : sideX + pw;
+        lineX = db.left; lineY = top + cut + 1.5f;   // the gold line: drawn in drawBar, from here across the screen
+        WX = Math.max(500, right + 36);
     }
 
     private String holidayDate(String iso, boolean ar) {
