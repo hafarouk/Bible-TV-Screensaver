@@ -21,6 +21,13 @@ MOODS={
  "lonely":["Ps 27:10","Ps 68:6","Matt 28:20","John 14:18","Isa 43:2","Ps 23:4","Rom 8:38","Rom 8:39","Ps 139:7","Isa 49:15","Ps 46:1","Ps 73:23"],
  "sad":["Ps 34:18","Ps 147:3","Matt 5:4","John 16:22","Ps 30:5","Isa 61:3","Ps 42:11","John 16:33","Rom 8:28","Ps 126:5","Isa 40:31","Ps 119:50"],
 }
+import re
+def whole(en,ar):
+ """A complete thought on its own: ends a sentence in both languages and does not carry on a story."""
+ en=en.strip(); ar=ar.strip()
+ if not re.search(r'[.!?][\'")\]]*$',en): return False
+ if not re.search(r'[.!؟?»][\'")»]*$',ar): return False
+ return not re.match(r'(And|Then|Now|So|But when|And when|Wherefore|Therefore|After|When|Also|Moreover|Furthermore)\b',en)
 def main():
  result=[]
  mood_of={r:m for m,refs in MOODS.items() for r in refs}
@@ -28,7 +35,7 @@ def main():
   a=flatten(load("ar","svd",book));e=flatten(load("en","kjv",book))
   for (ch,num),ar in a.items():
    en=e.get((ch,num)); ref=f"{book} {ch}:{num}"
-   if en and (ref in mood_of or (28<=len(ar)<=240 and 22<=len(en)<=250)):
+   if en and (ref in mood_of or (28<=len(ar)<=240 and 22<=len(en)<=250 and whole(en,ar))):
     v={"ar":ar.strip(),"en":en.strip(),"ref":ref}
     if ref in mood_of: v["mood"]=mood_of[ref]
     result.append(v)
