@@ -1,4 +1,6 @@
-TV Bible Screensaver 2.1 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.1.apk
+TV Bible Screensaver 2.2 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.2.apk
+
+New in 2.2: the gold line cuts the clock digits and runs across the screen, as on the phone.
 
 New in 2.1: the clock (tall digits on one gold line, as on the phone), no frame on the top bar, a sharp QR code, the phone app's fonts, verses sized to fit, the mood bar always shown, Paz y Espacio music back, and only uplifting verses.
 
