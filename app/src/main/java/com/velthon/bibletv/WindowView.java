@@ -436,8 +436,8 @@ public class WindowView extends View {
     private void makeQr(Verses.Verse v) {
         try {
             EnumMap<EncodeHintType, Object> h = new EnumMap<>(EncodeHintType.class);
-            h.put(EncodeHintType.MARGIN, 1);
-            h.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+            h.put(EncodeHintType.MARGIN, 0);
+            h.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.L);
             BitMatrix m = new QRCodeWriter().encode(Verses.link(v.ref, arUi()), BarcodeFormat.QR_CODE, 0, 0, h);
             int s = m.getWidth();
             int[] px = new int[s * s];
@@ -451,12 +451,40 @@ public class WindowView extends View {
     private void drawBar(Canvas c) {
         String key = verse == null ? "" : verse.ref + lang() + minuteKey();
         if (bar == null || !key.equals(barKey)) {
-            if (bar == null) bar = Bitmap.createBitmap(1840, 140, Bitmap.Config.ARGB_8888);
+            if (bar == null) bar = Bitmap.createBitmap(1840, 170, Bitmap.Config.ARGB_8888);
             bar.eraseColor(0);
             paintBar(new Canvas(bar));
             barKey = key;
         }
-        c.drawBitmap(bar, 40, 30, bmp);
+        // a soft shade at the top so the bar reads on any sky, and one gold line under it
+        if (topShade == null) topShade = new LinearGradient(0, 0, 0, 230, 0x8C000000, 0x00000000, Shader.TileMode.CLAMP);
+        paint.setShader(topShade);
+        c.drawRect(0, 0, W, 230, paint);
+        paint.setShader(null);
+        c.drawBitmap(bar, 40, 20, bmp);
+        drawQr(c);
+    }
+    private Shader topShade;
+
+    /** The QR code in whole screen pixels per square, never blurred by scaling, on a white tile with a quiet margin. */
+    private void drawQr(Canvas c) {
+        if (qr == null) return;
+        float sx = getWidth() / W, sy = getHeight() / H;
+        int n = qr.getWidth();
+        int cell = Math.max(2, (int) Math.floor(128 * Math.min(sx, sy) / n));
+        int size = cell * n;
+        int right = Math.round((W - 56) * sx), top = Math.round(40 * sy);
+        int left = right - size;
+        c.save();
+        c.scale(1 / sx, 1 / sy);
+        paint.setColor(0xFFFFFFFF);
+        float pad = 3 * cell;
+        c.drawRoundRect(new RectF(left - pad, top - pad, right + pad, top + size + pad), 4 * cell, 4 * cell, paint);
+        Paint sharp = new Paint();
+        sharp.setFilterBitmap(false);
+        sharp.setAntiAlias(false);
+        c.drawBitmap(qr, null, new Rect(left, top, right, top + size), sharp);
+        c.restore();
     }
     private String minuteKey() {
         Calendar k = Calendar.getInstance();
@@ -464,7 +492,7 @@ public class WindowView extends View {
     }
 
     private void text(Canvas c, String s, float x, float y, Typeface f, float size, int color, float max) {
-        tp.setTypeface(f); tp.setTextSize(size); tp.setColor(color); tp.setShadowLayer(0, 0, 0, 0);
+        tp.setTypeface(f); tp.setTextSize(size); tp.setColor(color); tp.setShadowLayer(overlay == 0 ? 6 : 0, 0, 2, 0xC0000000);
         if (max > 0) s = TextUtils.ellipsize(s, tp, max, TextUtils.TruncateAt.END).toString();
         c.drawText(s, x, y, tp);
     }
@@ -480,17 +508,10 @@ public class WindowView extends View {
         Context ctx = getContext();
         boolean ar = arUi();
         SharedPreferences ip = Info.p(ctx);
-        RectF r = new RectF(2, 2, 1838, 138);
-        paint.setColor(0x99181C28);
-        c.drawRoundRect(r, 44, 44, paint);
-        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2); paint.setColor(0x40FFFFFF);
-        c.drawRoundRect(r, 44, 44, paint);
-        paint.setStyle(Paint.Style.FILL);
         // the TV mark
         if (tvMark != null) c.drawBitmap(tvMark, null, new RectF(28, 38, 92, 102), bmp);
         divider(c, 112);
-        drawClock(c, 132, ar);
-        divider(c, 352);
+        drawClock(c, 124, ar);
         // weather now
         String cc = ip.getString("cc", "");
         String city = ip.getString("city", "");
@@ -498,32 +519,27 @@ public class WindowView extends View {
         String place = city.isEmpty() ? (ar ? "جارٍ تحديد الموقع…" : "Finding your city…") : city + ((cc.equals("CA") || cc.equals("US")) && !reg.isEmpty() && reg.length() <= 3 ? ", " + reg : "");
         if (Info.hasWeather(ctx)) {
             int code = ip.getInt("wx_code", 0);
-            Bitmap ic = icon("wx/" + Info.icon(code, Info.night(ctx)) + ".png");
-            if (ic != null) c.drawBitmap(ic, null, new RectF(364, 22, 444, 102), bmp);
-            String temp = ip.getInt("wx_temp", 0) + (ip.getBoolean("wx_f", false) ? "°F" : "°C");
-            text(c, temp, 452, 72, sansBold, 44, CREAM, 0);
-            float cx0 = 460 + measure(temp, sansBold, 44);
-            text(c, Info.condition(code, ar), cx0, 72, ar ? arabic : sans, 28, CREAM, 700 - cx0);
-        } else text(c, ar ? "الطقس" : "Weather", 452, 72, ar ? arabicBold : sansBold, 38, SOFT, 0);
-        if (!cc.isEmpty()) flag(c, cc, 452, 92);
-        text(c, place, cc.isEmpty() ? 452 : 502, 114, sans, 28, SOFT, cc.isEmpty() ? 250 : 200);
+            text(c, Info.condition(code, ar), WX, 70, ar ? arabicBold : sansBold, 34, CREAM, 780 - WX);
+        } else text(c, ar ? "الطقس" : "Weather", WX, 70, ar ? arabicBold : sansBold, 34, SOFT, 0);
+        if (!cc.isEmpty()) flag(c, cc, WX, 92);
+        text(c, place, cc.isEmpty() ? WX : WX + 50, 114, sans, 28, SOFT, 780 - WX - (cc.isEmpty() ? 0 : 50));
         // the next 12 hours
         String[] fc = ip.getString("wx_fc", "").split(";");
         if (Info.hasWeather(ctx) && fc.length >= 1 && !fc[0].isEmpty()) {
-            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 716, 38, ar ? arabicBold : sansBold, 24, GOLD, 0);
+            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 800, 38, ar ? arabicBold : sansBold, 24, GOLD, 0);
             boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
             for (int i = 0; i < fc.length && i < 4; i++) {
                 String[] f = fc[i].split(",");
                 if (f.length < 4) continue;
                 int hr = Integer.parseInt(f[0]);
-                float x = 768 + i * 104;
+                float x = 845 + i * 96;
                 Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
                 if (ic != null) c.drawBitmap(ic, null, new RectF(x - 26, 46, x + 26, 98), bmp);
                 String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
                 String s = ar ? arDigits(hs + "  " + f[1]) + "°" : hs + "  " + f[1] + "°";
                 Typeface ft = ar ? arabic : sans;
-                float w = measure(s, ft, 22);
-                text(c, s, x - w / 2, 124, ft, 22, CREAM, 0);
+                float w = measure(s, ft, 21);
+                text(c, s, x - w / 2, 124, ft, 21, CREAM, 0);
             }
         }
         divider(c, 1140);
@@ -531,7 +547,7 @@ public class WindowView extends View {
         String cal = prefs.getString("church", "orthodox");
         float y1 = 62, y2 = 116;
         if (!cal.equals("off")) {
-            float bx = 1180, by = 46;
+            float bx = 1206, by = 46;
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3); paint.setColor(GOLD);
             c.drawCircle(bx, by, 20, paint);
             paint.setStrokeWidth(4);
@@ -541,18 +557,18 @@ public class WindowView extends View {
             Calendar today = Calendar.getInstance();
             String date = cal.equals("orthodox") ? Church.copticDate(today, ar) : new SimpleDateFormat(ar ? "d MMMM" : "MMMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(today.getTime());
             if (ar) date = arDigits(date);
-            text(c, date, 1214, y1, ar ? arabicBold : sansBold, 30, GOLD, 0);
+            text(c, date, 1240, y1, ar ? arabicBold : sansBold, 28, GOLD, 0);
             Church.Feast f = Church.today(ctx);
             String[] season = Church.season(ctx);
             Church.Feast monthly = Church.monthly(ctx);
             String what = f != null ? f.in(ar ? "ar" : "en") : season != null ? (ar ? season[1] : season[0]) : monthly != null ? monthly.in(ar ? "ar" : "en") : "";
-            float dw = measure(date, sansBold, 32);
-            text(c, what, 1214 + dw + 16, y1, sans, 30, CREAM, 1600 - 1214 - dw - 16);
+            float dw = measure(date, ar ? arabicBold : sansBold, 28);
+            text(c, what, 1240 + dw + 14, y1, ar ? arabic : sans, 26, CREAM, 1600 - 1240 - dw - 16);
         }
         // the country's public holiday
         String hol = ip.getString(ar ? "hol_local" : "hol_name", "");
         if (!hol.isEmpty()) {
-            float x = cal.equals("off") ? 1170 : 1170;
+            float x = 1192;
             if (!cc.isEmpty()) flag(c, cc, x, y2 - 22);
             float nx = x + (cc.isEmpty() ? 0 : 52);
             boolean today = ip.getBoolean("hol_today", false);
@@ -564,18 +580,13 @@ public class WindowView extends View {
         }
         divider(c, 1612);
         // read it in the Bible
-        book(c, 1660, 46);
+        book(c, 1640, 46);
         String r1 = ar ? "اقرأها في" : "Read it in", r2 = ar ? "الكتاب المقدس" : "the Bible";
         Typeface rf = ar ? arabicBold : sansBold;
         float rs = ar ? 17 : 21;
-        text(c, r1, 1660 - measure(r1, rf, rs) / 2, 96, rf, rs, CREAM, 0);
-        text(c, r2, 1660 - measure(r2, rf, rs) / 2, 120, rf, rs, CREAM, 0);
-        if (qr != null) {
-            paint.setColor(0xFFFFFFFF);
-            c.drawRoundRect(new RectF(1712, 14, 1824, 126), 10, 10, paint);
-            Paint sharp = new Paint();
-            c.drawBitmap(qr, null, new RectF(1716, 18, 1820, 122), sharp);
-        }
+        text(c, r1, 1640 - measure(r1, rf, rs) / 2, 96, rf, rs, CREAM, 0);
+        text(c, r2, 1640 - measure(r2, rf, rs) / 2, 120, rf, rs, CREAM, 0);
+
     }
     static String arDigits(String s) {
         StringBuilder b = new StringBuilder();
@@ -583,9 +594,11 @@ public class WindowView extends View {
         return b.toString();
     }
     /** The bar's dividers are drawn in the same line as its frame. */
-    private void divider(Canvas c, float x) { paint.setColor(0x40FFFFFF); c.drawRect(x, 22, x + 2, 118, paint); }
+    private void divider(Canvas c, float x) { }   // no frame, no dividers: one gold line under the bar holds it together
 
-    /** The time in tall frosted-glass digits (as on the phone), AM/PM thin beside it, the date below. */
+    private float WX = 560;   // where the weather column starts (just after the clock)
+
+    /** As on the phone's lock screen: tall white digits standing on one gold line, AM/PM thin beside them, the temperature and its icon above. */
     private void drawClock(Canvas c, float x, boolean ar) {
         Context ctx = getContext();
         Calendar k = Calendar.getInstance();
@@ -593,34 +606,48 @@ public class WindowView extends View {
         int hr = k.get(Calendar.HOUR_OF_DAY);
         if (!h24) { hr %= 12; if (hr == 0) hr = 12; }
         String t = (hr < 10 ? "0" : "") + hr + ":" + (k.get(Calendar.MINUTE) < 10 ? "0" : "") + k.get(Calendar.MINUTE);
-        String ap = h24 ? "" : (k.get(Calendar.AM_PM) == Calendar.AM ? (ar ? "ص" : "AM") : (ar ? "م" : "PM"));
+        String ap = h24 ? "" : (k.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM");
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setTypeface(clockFace); p.setLetterSpacing(-0.07f);
         Rect zr = new Rect();
         p.setTextSize(1000); p.getTextBounds("0", 0, 1, zr);
-        float digitH = 70, size = 1000 * digitH / zr.height(), top = 20;
+        float digitH = 150, top = 8, line = 146;                 // the line hides the digits' feet, as on the phone
+        float size = 1000 * digitH / zr.height();
         p.setTextSize(size);
         Path path = new Path();
-        p.getTextPath(t, 0, t.length(), x, top - zr.top * size / 1000f, path);
+        p.getTextPath(t, 0, t.length(), 0, top - zr.top * size / 1000f, path);
         RectF db = new RectF();
         path.computeBounds(db, true);
         path.offset(x - db.left, 0); db.offset(x - db.left, 0);
-        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fill.setShader(new LinearGradient(0, top, 0, top + digitH, 0xF8FFFFFF, 0xA8E4ECF6, Shader.TileMode.CLAMP));
-        c.drawPath(path, fill);
-        Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        rim.setStyle(Paint.Style.STROKE); rim.setStrokeWidth(1.4f); rim.setColor(0x66FFFFFF);
-        c.drawPath(path, rim);
-        if (!ap.isEmpty()) {
-            tp.setTypeface(ar ? arabic : Typeface.create("sans-serif-light", Typeface.NORMAL)); tp.setTextSize(22); tp.setColor(0xF0FFFFFF);
-            Rect ar2 = new Rect(); tp.getTextBounds(ap, 0, ap.length(), ar2);
-            c.drawText(ap, db.right + 6, top - ar2.top, tp);
+        p.setColor(0xFFF2F2F2);
+        p.setShadowLayer(10, 0, 2, 0x80000000);
+        c.save();
+        c.clipRect(0, 0, 2000, line);
+        c.drawPath(path, p);
+        c.restore();
+        float right = db.right;
+        Typeface thin = Typeface.create("sans-serif-light", Typeface.NORMAL);
+        // AM/PM thin, standing on the line; the temperature now and its icon above it (in 24-hour time, they stand alone)
+        tp.setTypeface(thin); tp.setTextSize(52); tp.setColor(0xFFF2F2F2); tp.setShadowLayer(6, 0, 2, 0xC0000000);
+        float ax = db.right + 12, aw = ap.isEmpty() ? 0 : tp.measureText(ap);
+        if (!ap.isEmpty()) c.drawText(ap, ax, line - 8, tp);
+        SharedPreferences ip = Info.p(ctx);
+        if (Info.hasWeather(ctx)) {
+            String temp = ip.getInt("wx_temp", 0) + (ip.getBoolean("wx_f", false) ? "°F" : "°C");
+            float ts = 34;
+            tp.setTextSize(ts);
+            if (aw == 0) aw = tp.measureText(temp);
+            while (tp.measureText(temp) > aw + 10 && ts > 20) { ts -= 2; tp.setTextSize(ts); }
+            float ty = ap.isEmpty() ? top + 60 : top + 34;
+            c.drawText(temp, ax + (aw - tp.measureText(temp)) / 2, ty, tp);
+            Bitmap ic = icon("wx/" + Info.icon(ip.getInt("wx_code", 0), Info.night(ctx)) + ".png");
+            if (ic != null) c.drawBitmap(ic, null, new RectF(ax + aw / 2 - 22, ty + 6, ax + aw / 2 + 22, ty + 50), bmp);
         }
-        String date = new SimpleDateFormat(ar ? "EEE d MMM" : "EEE, MMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(k.getTime());
-        if (ar) date = arDigits(date);
-        Typeface df = ar ? arabic : sans;
-        float dw = measure(date, df, 24), right = Math.max(db.right + (ap.isEmpty() ? 0 : 34), x + dw);
-        text(c, date, x + ((right - x) - dw) / 2, 122, df, 24, SOFT, 0);
+        if (aw > 0) right = ax + aw;
+        // the one gold line, as long as the clock
+        paint.setColor(0xFFF0B43C);
+        c.drawRoundRect(new RectF(x - 4, line, right + 4, line + 5), 2.5f, 2.5f, paint);
+        WX = Math.max(500, right + 44);   // steady: the column does not jump as the minutes change
     }
 
     private String holidayDate(String iso, boolean ar) {
