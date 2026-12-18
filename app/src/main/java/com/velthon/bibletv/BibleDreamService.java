@@ -1,25 +1,28 @@
 package com.velthon.bibletv;
+
 import android.service.dreams.DreamService;
 import android.view.KeyEvent;
+
+/** The screensaver. Interactive, so the remote can move between verses and open the menu; Back ends it. */
 public class BibleDreamService extends DreamService {
-    private BibleDisplay display;
+    private WindowView view;
+
     @Override public void onAttachedToWindow() {
-        super.onAttachedToWindow(); setFullscreen(true);
-        setInteractive(true); setScreenBright(true);
-        display=new BibleDisplay(this);
-        display.setFocusableInTouchMode(true);
-        display.setOnKeyListener((view,key,event)->{
-            if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;
-            if(key==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE||key==KeyEvent.KEYCODE_VOLUME_MUTE){
-                display.toggleMute();return true;
-            }
-            if(key==KeyEvent.KEYCODE_BACK){finish();return true;}
-            return false;
-        });
-        setContentView(display);
-        display.requestFocus();
+        super.onAttachedToWindow();
+        setFullscreen(true);
+        setInteractive(true);
+        setScreenBright(true);
+        view = new WindowView(this);
+        view.onExit(this::finish);
+        setContentView(view);
+        view.requestFocus();
     }
-    @Override public void onDreamingStarted(){super.onDreamingStarted();display.start();}
-    @Override public void onDreamingStopped(){if(display!=null)display.stop();super.onDreamingStopped();}
-    @Override public void onDetachedFromWindow(){if(display!=null)display.stop();super.onDetachedFromWindow();}
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (view != null && view.key(e)) return true;
+        // anything else (Home, input, power, the TV's own keys) wakes the TV as usual
+        return super.dispatchKeyEvent(e);
+    }
+    @Override public void onDreamingStarted() { super.onDreamingStarted(); if (view != null) view.start(); }
+    @Override public void onDreamingStopped() { if (view != null) view.stop(); super.onDreamingStopped(); }
+    @Override public void onDetachedFromWindow() { if (view != null) view.stop(); super.onDetachedFromWindow(); }
 }

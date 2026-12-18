@@ -1,0 +1,850 @@
+package com.velthon.bibletv;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.view.KeyEvent;
+import android.view.View;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Random;
+
+/**
+ * The screen: a window with today's real weather behind it, the lantern on the sill lit at night, a glass bar
+ * on top (weather, the next 12 hours, the Coptic date and feast, the country's holiday, and a QR code to read
+ * the verse in the Bible), the verse in the middle, and golden dots flying from one verse to the next.
+ * Everything is drawn at 1920×1080 and scaled to the TV.
+ */
+public class WindowView extends View {
+    static final float W = 1920, H = 1080;
+    private static final int GOLD = 0xFFE8B44A, CREAM = 0xFFFAF6EC, SOFT = 0xFFD4D6DE;
+
+    private final SharedPreferences prefs;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Verses verses = new Verses();
+    private final WeatherFx fx;
+    private final AmbientMusic music = new AmbientMusic();
+    private final Random rnd = new Random();
+    private Runnable exit;
+
+    private final Typeface serif, sans, sansBold;
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+
+    // the scene
+    private String skyKind = "";
+    private Bitmap sky, frost, sill, tvMark, qr;
+    private boolean sillLit;
+    private final HashMap<String, Bitmap> icons = new HashMap<>();
+    private Bitmap bar, moodBar;                     // cached drawings, rebuilt when what they show changes
+    private String barKey = "", moodKey = "";
+
+    // the verse
+    private Verses.Verse verse;
+    private Block block, oldBlock;
+    private boolean running, muted;
+
+    // golden dots
+    private float[] sx, sy, ex, ey, cx, cy, delay, size;
+    private long dotsAt = -1;
+    private static final long DOTS_MS = 3600;
+    private final float[] pts = new float[2 * 2000];
+
+    // remote
+    private int overlay;                              // 0 none, 1 menu, 2 confirm, 3 guide
+    private static final int MENU = 1, CONFIRM = 2, GUIDE = 3;
+    private int menuRow, moodPick, langPick;
+    private String confirmKind = "";
+    private long overlayAt, toastAt = -1, okDownAt = -1, upDownAt = -1, downDownAt = -1;
+    private boolean okLongDone, upLongDone, downLongDone;
+    private String toast = "";
+
+    public WindowView(Context c) {
+        super(c);
+        prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        setFocusable(true);
+        setFocusableInTouchMode(true);
+        serif = font("fonts/playfair_semibold.ttf", Typeface.SERIF);
+        sans = font("fonts/sourcesans_regular.ttf", Typeface.SANS_SERIF);
+        sansBold = font("fonts/sourcesans_semibold.ttf", Typeface.DEFAULT_BOLD);
+        fx = new WeatherFx(1.6f);
+        tvMark = asset("tv_mark.png", 2);
+    }
+
+    void onExit(Runnable r) { exit = r; }
+
+    // ------------------------------------------------------------------ life
+
+    public void start() {
+        if (running) return;
+        running = true;
+        verses.use(getContext(), mood());
+        show(verses.next(), false);
+        startMusic();
+        Info.refresh(getContext(), false, () -> handler.post(this::dataChanged));
+        handler.postDelayed(tick, 60_000);
+        scheduleNext();
+        invalidate();
+    }
+    public void stop() {
+        running = false;
+        handler.removeCallbacksAndMessages(null);
+        music.stop();
+    }
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            if (!running) return;
+            Info.refresh(getContext(), false, () -> handler.post(WindowView.this::dataChanged));
+            dataChanged();
+            handler.postDelayed(this, 60_000);
+        }
+    };
+    private void dataChanged() { barKey = ""; checkScene(); invalidate(); }
+
+    private int interval() {
+        try { return Math.max(15, Integer.parseInt(prefs.getString("interval_choice", "60"))); } catch (Exception e) { return 60; }
+    }
+    private final Runnable advance = () -> { if (running) { show(verses.next(), true); scheduleNext(); } };
+    private void scheduleNext() { handler.removeCallbacks(advance); handler.postDelayed(advance, interval() * 1000L); }
+
+    private void startMusic() {
+        String track = prefs.getString("music_track", "piano");
+        if (!running || muted || "off".equals(track)) { music.stop(); return; }
+        int vol;
+        try { vol = Integer.parseInt(prefs.getString("music_volume_choice", "25")); } catch (Exception e) { vol = 25; }
+        music.start(getContext(), vol, track);
+    }
+    void toggleMute() { muted = !muted; startMusic(); say(muted ? "Music off" : "Music on"); }
+
+    private String mood() { return prefs.getString("mood", ""); }
+    private String lang() { return prefs.getString("lang", "both"); }
+    private boolean arUi() { return "ar".equals(lang()); }
+
+    // ------------------------------------------------------------------ the scene
+
+    private void checkScene() {
+        Context c = getContext();
+        String k = Info.sky(c);
+        if (!k.equals(skyKind)) {
+            Bitmap b = asset("sky_" + k + ".jpg", 1);
+            if (b != null) {
+                skyKind = k;
+                if (sky != null && sky != b) sky.recycle();
+                sky = b;
+                frost = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(sky, 70, 40, true), 280, 158, true);
+                fx.setKind(k, (int) W, (int) (H * .84f));
+            }
+        }
+        String candle = prefs.getString("candle", "auto");
+        boolean lit = candle.equals("on") || (candle.equals("auto") && Info.night(c));
+        if (sill == null || lit != sillLit) {
+            Bitmap b = asset(lit ? "sill_lit.png" : "sill_day.png", 1);
+            if (b != null) { if (sill != null) sill.recycle(); sill = b; sillLit = lit; }
+        }
+    }
+
+    private Bitmap asset(String name, int sample) {
+        try (java.io.InputStream in = getContext().getAssets().open(name)) {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            return BitmapFactory.decodeStream(in, null, o);
+        } catch (Exception e) { return null; }
+    }
+    private Bitmap icon(String name) {
+        if (!icons.containsKey(name)) icons.put(name, asset(name, 1));
+        return icons.get(name);
+    }
+    private Typeface font(String path, Typeface fallback) {
+        try { return Typeface.createFromAsset(getContext().getAssets(), path); } catch (Exception e) { return fallback; }
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    @Override protected void onDraw(Canvas c) {
+        if (sky == null || sill == null) checkScene();
+        long now = SystemClock.uptimeMillis();
+        c.save();
+        c.scale(getWidth() / W, getHeight() / H);
+        Rect src = null;
+        RectF full = new RectF(0, 0, W, H);
+        boolean view = !"off".equals(prefs.getString("view", "on"));
+        c.drawColor(0xFF15110E);
+        if (sky != null) {
+            if (view) {
+                c.drawBitmap(sky, src, full, paint);
+                fx.draw(c, W * .853f, H * .47f, .15f);
+            } else {
+                c.drawBitmap(frost, src, full, paint);
+                paint.setColor(0x30E8EEF6);
+                c.drawRect(full, paint);
+            }
+        }
+        // the glass: one soft reflection across it
+        Path glint = new Path();
+        glint.moveTo(300, 0); glint.lineTo(520, 0); glint.lineTo(180, 900); glint.lineTo(-40, 900); glint.close();
+        paint.setColor(0x0AFFFFFF);
+        c.drawPath(glint, paint);
+        if (sill != null) {
+            float sh = sill.getHeight() * W / sill.getWidth();
+            c.drawBitmap(sill, null, new RectF(0, H - sh, W, H), paint);
+            if (sillLit) candleGlow(c, now, H - sh, sh);
+        }
+        drawVerse(c, now);
+        drawBar(c);
+        if (Verses.moodIndex(mood()) >= 0 || overlay == MENU) drawMoodBar(c);
+        if (overlay == MENU) drawMenu(c);
+        else if (overlay == CONFIRM) drawConfirm(c);
+        else if (overlay == GUIDE) drawGuide(c);
+        if (toastAt >= 0) drawToast(c, now);
+        c.restore();
+        if (running) postInvalidateDelayed(dotsAt >= 0 ? 16 : 40);
+    }
+
+    private void candleGlow(Canvas c, long now, float top, float sh) {
+        float x = W * .121f, y = top + sh * .43f;
+        double t = now / 1000.0;
+        float f = (float) (.82 + .1 * Math.sin(t * 7.3) + .08 * Math.sin(t * 13.1 + 1));
+        paint.setShader(new RadialGradient(x, y, 190 * f, new int[] {Color.argb((int) (70 * f), 255, 190, 110), 0}, null, Shader.TileMode.CLAMP));
+        c.drawCircle(x, y, 190 * f, paint);
+        paint.setShader(null);
+    }
+
+    // ------------------------------------------------------------------ the verse
+
+    /** The verse laid out once: its lines, where they go, and their colour. */
+    private final class Block {
+        StaticLayout en, enRef, ar, arRef;
+        float[] y = new float[4];
+        float top, bottom;
+        Verses.Verse v;
+    }
+
+    private int verseColor() {
+        int m = Verses.moodIndex(mood());
+        if (m < 0) return CREAM;
+        int k = Verses.MOOD_COLOR[m];
+        return Color.rgb((int) (Color.red(k) * .55f + 255 * .45f), (int) (Color.green(k) * .55f + 255 * .45f), (int) (Color.blue(k) * .55f + 255 * .45f));
+    }
+
+    private StaticLayout layout(String s, Typeface f, float size, int color, float width, float spacing) {
+        TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(f); p.setTextSize(size); p.setColor(color);
+        p.setShadowLayer(14, 0, 2, 0xB0000000);
+        return StaticLayout.Builder.obtain(s, 0, s.length(), p, (int) width).setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setLineSpacing(0, spacing).setIncludePad(false).build();
+    }
+
+    private Block build(Verses.Verse v) {
+        String l = lang();
+        boolean en = !l.equals("ar"), ar = !l.equals("en");
+        int col = verseColor();
+        float room = H * .5f;                       // between the bar and the sill
+        float scale = 1f;
+        Block b = new Block();
+        b.v = v;
+        for (int tries = 0; tries < 8; tries++) {
+            float big = (en && ar ? 60 : 72) * scale;
+            b.en = en ? layout(v.en, serif, big, col, 1360, 1.08f) : null;
+            b.enRef = en ? layout(Verses.refEn(v.ref), sansBold, 34 * scale, GOLD, 1200, 1f) : null;
+            b.ar = ar ? layout(v.ar, Typeface.DEFAULT, (en ? 48 : 64) * scale, col, 1360, 1.15f) : null;
+            b.arRef = ar ? layout(Verses.refAr(v.ref), Typeface.DEFAULT, 32 * scale, GOLD, 1200, 1f) : null;
+            float h = 0;
+            if (b.en != null) h += b.en.getHeight() + 14 + b.enRef.getHeight();
+            if (b.en != null && b.ar != null) h += 46;
+            if (b.ar != null) h += b.ar.getHeight() + 14 + b.arRef.getHeight();
+            if (h <= room || tries == 7) {
+                float y = 200 + (room + 140 - h) / 2;
+                b.top = y;
+                if (b.en != null) { b.y[0] = y; y += b.en.getHeight() + 14; b.y[1] = y; y += b.enRef.getHeight() + 46; }
+                if (b.ar != null) { b.y[2] = y; y += b.ar.getHeight() + 14; b.y[3] = y; y += b.arRef.getHeight(); }
+                b.bottom = y;
+                break;
+            }
+            scale *= .9f;
+        }
+        return b;
+    }
+
+    private void drawBlock(Canvas c, Block b, int alpha) {
+        if (b == null || alpha <= 0) return;
+        // a soft shade behind the words so they read on any sky
+        float cyy = (b.top + b.bottom) / 2, r = Math.max(420, (b.bottom - b.top) * .9f);
+        paint.setShader(new RadialGradient(W / 2, cyy, r * 1.6f, new int[] {Color.argb(alpha * 95 / 255, 0, 0, 0), 0}, null, Shader.TileMode.CLAMP));
+        c.save(); c.scale(1.6f, 1f / 1.6f * 1.1f, W / 2, cyy);
+        c.drawCircle(W / 2, cyy, r * 1.6f, paint);
+        c.restore();
+        paint.setShader(null);
+        StaticLayout[] ls = {b.en, b.enRef, b.ar, b.arRef};
+        for (int i = 0; i < 4; i++) {
+            if (ls[i] == null) continue;
+            ls[i].getPaint().setAlpha(alpha);
+            c.save();
+            c.translate((W - ls[i].getWidth()) / 2f, b.y[i]);
+            ls[i].draw(c);
+            c.restore();
+        }
+    }
+
+    private void show(Verses.Verse v, boolean animate) {
+        verse = v;
+        Block nb = build(v);
+        makeQr(v);
+        barKey = "";
+        if (animate && block != null && !"none".equals(prefs.getString("transition", "dots"))) {
+            oldBlock = block;
+            block = nb;
+            startDots(oldBlock, block);
+        } else {
+            block = nb; oldBlock = null; dotsAt = -1;
+        }
+        invalidate();
+    }
+
+    private void drawVerse(Canvas c, long now) {
+        if (dotsAt < 0) { drawBlock(c, block, 255); return; }
+        float t = (now - dotsAt) / (float) DOTS_MS;
+        if (t >= 1) { dotsAt = -1; oldBlock = null; drawBlock(c, block, 255); return; }
+        drawBlock(c, oldBlock, (int) (255 * clamp(1 - t / .22f)));
+        drawBlock(c, block, (int) (255 * clamp((t - .68f) / .3f)));
+        drawDots(c, t);
+    }
+
+    // ------------------------------------------------------------------ golden dots
+
+    /** Points on the words of a block, sampled from a small drawing of it. */
+    private float[] sample(Block b, int n) {
+        int bw = 480, bh = 270;                         // a quarter of the screen
+        Bitmap m = Bitmap.createBitmap(bw, bh, Bitmap.Config.ALPHA_8);
+        Canvas k = new Canvas(m);
+        k.scale(bw / W, bh / H);
+        StaticLayout[] ls = {b.en, b.enRef, b.ar, b.arRef};
+        for (int i = 0; i < 4; i++) {
+            if (ls[i] == null) continue;
+            ls[i].getPaint().setAlpha(255);
+            k.save(); k.translate((W - ls[i].getWidth()) / 2f, b.y[i]); ls[i].draw(k); k.restore();
+        }
+        byte[] px = new byte[bw * bh];
+        m.copyPixelsToBuffer(java.nio.ByteBuffer.wrap(px));
+        m.recycle();
+        int count = 0;
+        int[] idx = new int[bw * bh];
+        for (int i = 0; i < px.length; i++) if ((px[i] & 0xFF) > 110) idx[count++] = i;
+        float[] out = new float[n * 2];
+        for (int i = 0; i < n; i++) {
+            if (count == 0) { out[2 * i] = W / 2 + (rnd.nextFloat() - .5f) * 800; out[2 * i + 1] = H * .42f + (rnd.nextFloat() - .5f) * 200; continue; }
+            int p = idx[rnd.nextInt(count)];
+            out[2 * i] = (p % bw + rnd.nextFloat()) * W / bw;
+            out[2 * i + 1] = (p / bw + rnd.nextFloat()) * H / bh;
+        }
+        return out;
+    }
+
+    private void startDots(Block from, Block to) {
+        int n = 1100;
+        float[] a = sample(from, n), b = sample(to, n);
+        sx = new float[n]; sy = new float[n]; ex = new float[n]; ey = new float[n]; cx = new float[n]; cy = new float[n];
+        delay = new float[n]; size = new float[n];
+        for (int i = 0; i < n; i++) {
+            sx[i] = a[2 * i]; sy[i] = a[2 * i + 1]; ex[i] = b[2 * i]; ey[i] = b[2 * i + 1];
+            // each dot flies up and around in its own arc, like sparks drifting in warm air
+            float mx = (sx[i] + ex[i]) / 2, my = (sy[i] + ey[i]) / 2;
+            cx[i] = mx + (rnd.nextFloat() - .5f) * 900;
+            cy[i] = my - 120 - rnd.nextFloat() * 300;
+            delay[i] = rnd.nextFloat() * .16f;
+            size[i] = 2.2f + rnd.nextFloat() * 3.4f;
+        }
+        dotsAt = SystemClock.uptimeMillis();
+    }
+
+    private void drawDots(Canvas c, float t) {
+        int n = sx.length;
+        float appear = clamp(t / .14f), fade = 1 - clamp((t - .78f) / .22f);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        for (int pass = 0; pass < 3; pass++) {
+            int k = 0;
+            for (int i = 0; i < n; i++) {
+                boolean big = size[i] > 3.9f;
+                if ((pass == 0 && !big) || (pass == 1 && big)) continue;
+                float u = clamp((t - .12f - delay[i]) / .62f);
+                u = u * u * (3 - 2 * u);                                     // ease in and out
+                float v = 1 - u;
+                float x = v * v * sx[i] + 2 * v * u * cx[i] + u * u * ex[i];
+                float y = v * v * sy[i] + 2 * v * u * cy[i] + u * u * ey[i];
+                // a little shimmer while flying
+                float w = (float) Math.sin(t * 40 + i) * 3 * u * v * 4;
+                pts[k++] = x + w; pts[k++] = y;
+            }
+            if (k == 0) continue;
+            int alpha = (int) (255 * appear * fade);
+            if (pass == 0) { paint.setStrokeWidth(5.2f); paint.setColor(Color.argb(alpha, 255, 214, 120)); }
+            else if (pass == 1) { paint.setStrokeWidth(3f); paint.setColor(Color.argb(alpha, 240, 190, 80)); }
+            else { paint.setStrokeWidth(14f); paint.setColor(Color.argb(alpha / 7, 255, 200, 110)); }   // the glow around all
+            c.drawPoints(pts, 0, k, paint);
+        }
+        paint.setStyle(Paint.Style.FILL);
+    }
+
+    private static float clamp(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+    // ------------------------------------------------------------------ QR
+
+    private void makeQr(Verses.Verse v) {
+        try {
+            EnumMap<EncodeHintType, Object> h = new EnumMap<>(EncodeHintType.class);
+            h.put(EncodeHintType.MARGIN, 1);
+            h.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+            BitMatrix m = new QRCodeWriter().encode(Verses.link(v.ref, arUi()), BarcodeFormat.QR_CODE, 0, 0, h);
+            int s = m.getWidth();
+            int[] px = new int[s * s];
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) px[y * s + x] = m.get(x, y) ? 0xFF14161C : 0xFFFFFFFF;
+            qr = Bitmap.createBitmap(px, s, s, Bitmap.Config.ARGB_8888);
+        } catch (Exception e) { qr = null; }
+    }
+
+    // ------------------------------------------------------------------ the top bar
+
+    private void drawBar(Canvas c) {
+        String key = verse == null ? "" : verse.ref + lang() + minuteKey();
+        if (bar == null || !key.equals(barKey)) {
+            if (bar == null) bar = Bitmap.createBitmap(1840, 140, Bitmap.Config.ARGB_8888);
+            bar.eraseColor(0);
+            paintBar(new Canvas(bar));
+            barKey = key;
+        }
+        c.drawBitmap(bar, 40, 30, paint);
+    }
+    private String minuteKey() {
+        Calendar k = Calendar.getInstance();
+        return k.get(Calendar.DAY_OF_YEAR) + ":" + k.get(Calendar.HOUR_OF_DAY) + ":" + Info.p(getContext()).getLong("wx_at", 0) + Info.p(getContext()).getLong("hol_at", 0) + Info.p(getContext()).getLong("place_at", 0) + skyKind;
+    }
+
+    private void text(Canvas c, String s, float x, float y, Typeface f, float size, int color, float max) {
+        tp.setTypeface(f); tp.setTextSize(size); tp.setColor(color); tp.setShadowLayer(0, 0, 0, 0);
+        if (max > 0) s = TextUtils.ellipsize(s, tp, max, TextUtils.TruncateAt.END).toString();
+        c.drawText(s, x, y, tp);
+    }
+    private float measure(String s, Typeface f, float size) { tp.setTypeface(f); tp.setTextSize(size); return tp.measureText(s); }
+
+    private void flag(Canvas c, String cc, float x, float y) {
+        Bitmap f = icon("flags/" + cc.toLowerCase(Locale.ROOT) + ".png");
+        if (f != null) { c.drawBitmap(f, null, new RectF(x, y, x + 40, y + 24), paint); return; }
+        text(c, Info.flag(cc), x, y + 22, Typeface.DEFAULT, 24, 0xFFFFFFFF, 0);
+    }
+
+    private void paintBar(Canvas c) {
+        Context ctx = getContext();
+        boolean ar = arUi();
+        SharedPreferences ip = Info.p(ctx);
+        RectF r = new RectF(2, 2, 1838, 138);
+        paint.setColor(0x99181C28);
+        c.drawRoundRect(r, 44, 44, paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2); paint.setColor(0x40FFFFFF);
+        c.drawRoundRect(r, 44, 44, paint);
+        paint.setStyle(Paint.Style.FILL);
+        // the TV mark
+        if (tvMark != null) c.drawBitmap(tvMark, null, new RectF(34, 34, 106, 106), paint);
+        divider(c, 140);
+        // weather now
+        String cc = ip.getString("cc", "");
+        String city = ip.getString("city", "");
+        String reg = ip.getString("region", "");
+        String place = city.isEmpty() ? (ar ? "جارٍ تحديد الموقع…" : "Finding your city…") : city + ((cc.equals("CA") || cc.equals("US")) && !reg.isEmpty() && reg.length() <= 3 ? ", " + reg : "");
+        if (Info.hasWeather(ctx)) {
+            int code = ip.getInt("wx_code", 0);
+            Bitmap ic = icon("wx/" + Info.icon(code, Info.night(ctx)) + ".png");
+            if (ic != null) c.drawBitmap(ic, null, new RectF(160, 18, 250, 108), paint);
+            String temp = ip.getInt("wx_temp", 0) + (ip.getBoolean("wx_f", false) ? "°F" : "°C");
+            text(c, temp, 262, 74, sansBold, 48, CREAM, 0);
+            text(c, Info.condition(code, ar), 272 + measure(temp, sansBold, 48), 72, sans, 32, CREAM, 560 - 272 - measure(temp, sansBold, 48));
+        } else text(c, ar ? "الطقس" : "Weather", 262, 74, sansBold, 40, SOFT, 0);
+        if (!cc.isEmpty()) flag(c, cc, 262, 92);
+        text(c, place, cc.isEmpty() ? 262 : 314, 114, sans, 30, SOFT, cc.isEmpty() ? 330 : 280);
+        // the next 12 hours
+        String[] fc = ip.getString("wx_fc", "").split(";");
+        if (Info.hasWeather(ctx) && fc.length >= 1 && !fc[0].isEmpty()) {
+            text(c, ar ? "الـ12 ساعة القادمة" : "Next 12 hr", 640, 38, sansBold, 25, GOLD, 0);
+            boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
+            for (int i = 0; i < fc.length && i < 4; i++) {
+                String[] f = fc[i].split(",");
+                if (f.length < 4) continue;
+                int hr = Integer.parseInt(f[0]);
+                float x = 700 + i * 120;
+                Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
+                if (ic != null) c.drawBitmap(ic, null, new RectF(x - 28, 46, x + 28, 102), paint);
+                String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
+                String s = hs + "  " + f[1] + "°";
+                float w = measure(s, sans, 25);
+                text(c, s, x - w / 2, 124, sans, 25, CREAM, 0);
+            }
+        }
+        divider(c, 1140);
+        // the church: Coptic date and today's feast or season
+        String cal = prefs.getString("church", "orthodox");
+        float y1 = 62, y2 = 116;
+        if (!cal.equals("off")) {
+            float bx = 1180, by = 46;
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3); paint.setColor(GOLD);
+            c.drawCircle(bx, by, 20, paint);
+            paint.setStrokeWidth(4);
+            c.drawLine(bx, by - 12, bx, by + 13, paint);
+            c.drawLine(bx - 9, by - 3, bx + 9, by - 3, paint);
+            paint.setStyle(Paint.Style.FILL);
+            Calendar today = Calendar.getInstance();
+            String date = cal.equals("orthodox") ? Church.copticDate(today, ar) : new SimpleDateFormat(ar ? "d MMMM" : "MMMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(today.getTime());
+            text(c, date, 1214, y1, sansBold, 32, GOLD, 0);
+            Church.Feast f = Church.today(ctx);
+            String[] season = Church.season(ctx);
+            Church.Feast monthly = Church.monthly(ctx);
+            String what = f != null ? f.in(ar ? "ar" : "en") : season != null ? (ar ? season[1] : season[0]) : monthly != null ? monthly.in(ar ? "ar" : "en") : "";
+            float dw = measure(date, sansBold, 32);
+            text(c, what, 1214 + dw + 16, y1, sans, 30, CREAM, 1600 - 1214 - dw - 16);
+        }
+        // the country's public holiday
+        String hol = ip.getString(ar ? "hol_local" : "hol_name", "");
+        if (!hol.isEmpty()) {
+            float x = cal.equals("off") ? 1170 : 1170;
+            if (!cc.isEmpty()) flag(c, cc, x, y2 - 22);
+            float nx = x + (cc.isEmpty() ? 0 : 52);
+            boolean today = ip.getBoolean("hol_today", false);
+            String when = today ? (ar ? "عطلة رسمية اليوم" : "public holiday today") : holidayDate(ip.getString("hol_date", ""), ar);
+            float ww = measure(when, sans, 27);
+            text(c, hol, nx, y2, sansBold, 31, today ? GOLD : CREAM, 1600 - nx - ww - 14);
+            float hw = Math.min(measure(hol, sansBold, 31), 1600 - nx - ww - 14);
+            text(c, when, nx + hw + 14, y2, sans, 27, SOFT, 0);
+        }
+        divider(c, 1612);
+        // read it in the Bible
+        book(c, 1660, 46);
+        String r1 = ar ? "اقرأها في" : "Read it in", r2 = ar ? "الكتاب المقدس" : "the Bible";
+        text(c, r1, 1660 - measure(r1, sansBold, 21) / 2, 96, sansBold, 21, CREAM, 0);
+        text(c, r2, 1660 - measure(r2, sansBold, 21) / 2, 120, sansBold, 21, CREAM, 0);
+        if (qr != null) {
+            paint.setColor(0xFFFFFFFF);
+            c.drawRoundRect(new RectF(1712, 14, 1824, 126), 10, 10, paint);
+            Paint sharp = new Paint();
+            c.drawBitmap(qr, null, new RectF(1716, 18, 1820, 122), sharp);
+        }
+    }
+    private void divider(Canvas c, float x) { paint.setColor(0x55FFFFFF); c.drawRect(x, 24, x + 2, 116, paint); }
+
+    private String holidayDate(String iso, boolean ar) {
+        try {
+            java.util.Date d = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(iso);
+            return (ar ? "عطلة رسمية · " : "holiday · ") + new SimpleDateFormat(ar ? "d MMM" : "MMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(d);
+        } catch (Exception e) { return ""; }
+    }
+
+    /** An open book, drawn in gold. */
+    private void book(Canvas c, float x, float y) {
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3.2f); paint.setColor(GOLD); paint.setStrokeCap(Paint.Cap.ROUND);
+        Path p = new Path();
+        p.moveTo(x, y + 14); p.cubicTo(x - 10, y + 2, x - 24, y + 2, x - 32, y + 6); p.lineTo(x - 32, y - 14);
+        p.cubicTo(x - 24, y - 18, x - 10, y - 18, x, y - 6); p.lineTo(x, y + 14);
+        p.cubicTo(x + 10, y + 2, x + 24, y + 2, x + 32, y + 6); p.lineTo(x + 32, y - 14);
+        p.cubicTo(x + 24, y - 18, x + 10, y - 18, x, y - 6);
+        c.drawPath(p, paint);
+        paint.setStyle(Paint.Style.FILL);
+    }
+
+    // ------------------------------------------------------------------ the mood bar
+
+    /** Chips: 0 = all verses, 1..6 = the moods, 7 = saved verses (when there are any). */
+    private int chips() { return Verses.savedCount(getContext()) > 0 ? 8 : 7; }
+    private int chipOf(String m) { if (m.equals("saved")) return 7; int i = Verses.moodIndex(m); return i < 0 ? 0 : i + 1; }
+    private String moodOfChip(int i) { return i == 0 ? "" : i == 7 ? "saved" : Verses.MOOD_ID[i - 1]; }
+
+    private void drawMoodBar(Canvas c) {
+        boolean picking = overlay == MENU && menuRow == 0;
+        int n = overlay == MENU ? chips() : 6;
+        int sel = overlay == MENU ? moodPick : Verses.moodIndex(mood());
+        float cw = 196, x0 = W / 2 - n * cw / 2, y = 952;
+        paint.setColor(0xB0141418);
+        c.drawRoundRect(new RectF(x0 - 24, y - 16, x0 + n * cw + 24, y + 82), 48, 48, paint);
+        for (int k = 0; k < n; k++) {
+            int i = overlay == MENU ? k : k + 1;                  // chip index
+            boolean on = overlay == MENU ? i == sel : i - 1 == sel;
+            float x = x0 + k * cw;
+            int col = i == 0 ? 0xFF8A8F9E : i == 7 ? GOLD : Verses.MOOD_COLOR[i - 1];
+            if (on) {
+                paint.setColor(col);
+                c.drawRoundRect(new RectF(x - 6, y - 6, x + cw - 14, y + 72), 34, 34, paint);
+                if (picking) {
+                    paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(4); paint.setColor(0xFFFFFFFF);
+                    c.drawRoundRect(new RectF(x - 10, y - 10, x + cw - 10, y + 76), 38, 38, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                }
+            }
+            // the little cross badge in the mood colour
+            paint.setColor(on ? 0x40FFFFFF : col);
+            c.drawRoundRect(new RectF(x + 12, y + 18, x + 46, y + 52), 8, 8, paint);
+            paint.setColor(0xFFFFFFFF);
+            c.drawRect(x + 27, y + 23, x + 31, y + 47, paint);
+            c.drawRect(x + 19, y + 30, x + 39, y + 34, paint);
+            String en = i == 0 ? "All verses" : i == 7 ? "Saved" : Verses.MOOD_EN[i - 1];
+            String ar = i == 0 ? "كل الآيات" : i == 7 ? "المحفوظة" : Verses.MOOD_AR[i - 1];
+            int tc = on && (i == 1 || i == 7) ? 0xFF1A1A20 : CREAM;
+            text(c, en, x + 56, y + 32, sansBold, 30, tc, cw - 72);
+            text(c, ar, x + 56, y + 64, Typeface.DEFAULT, 26, tc, cw - 72);
+        }
+    }
+
+    // ------------------------------------------------------------------ menu, confirm, guide, toast
+
+    private static final String[] LANG_ID = {"en", "ar", "both"};
+    private static final String[] LANG_NAME = {"English", "العربية", "English + العربية"};
+    private int langIndex(String l) { for (int i = 0; i < 3; i++) if (LANG_ID[i].equals(l)) return i; return 2; }
+
+    private void panel(Canvas c, RectF r) {
+        paint.setColor(0x78000000);
+        c.drawRect(0, 0, W, H, paint);
+        paint.setColor(0xF8161A28);
+        c.drawRoundRect(r, 36, 36, paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3); paint.setColor(0xC8E8BE64);
+        c.drawRoundRect(r, 36, 36, paint);
+        paint.setStyle(Paint.Style.FILL);
+    }
+
+    private void drawMenu(Canvas c) {
+        RectF r = new RectF(W / 2 - 470, 230, W / 2 + 470, 880);
+        panel(c, r);
+        text(c, "Menu", r.left + 50, r.top + 76, sansBold, 46, CREAM, 0);
+        text(c, "◀ ▶ choose    OK apply    ↩ close", r.right - 50 - measure("◀ ▶ choose    OK apply    ↩ close", sans, 26), r.top + 74, sans, 26, SOFT, 0);
+        String[] rows = {"Verses for a mood", "Verse language", "Save this verse", "Using your remote"};
+        String[] vals = {moodPick == 0 ? "All verses" : moodPick == 7 ? "Saved verses" : Verses.MOOD_EN[moodPick - 1] + "  ·  " + Verses.MOOD_AR[moodPick - 1],
+                LANG_NAME[langPick], verse == null ? "" : Verses.refEn(verse.ref), ""};
+        for (int i = 0; i < rows.length; i++) {
+            float y = r.top + 130 + i * 110;
+            boolean f = i == menuRow;
+            paint.setColor(f ? 0xFF2C3550 : 0xFF1F2536);
+            c.drawRoundRect(new RectF(r.left + 40, y, r.right - 40, y + 92), 26, 26, paint);
+            if (f) {
+                paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3); paint.setColor(GOLD);
+                c.drawRoundRect(new RectF(r.left + 40, y, r.right - 40, y + 92), 26, 26, paint);
+                paint.setStyle(Paint.Style.FILL);
+            }
+            text(c, rows[i], r.left + 76, y + 58, sansBold, 34, CREAM, 0);
+            String v = vals[i];
+            if (i < 2 && f) v = "◀  " + v + "  ▶";
+            text(c, v, r.right - 76 - measure(v, i == 1 ? Typeface.DEFAULT : sans, 30), y + 57, i == 1 ? Typeface.DEFAULT : sans, 30, f ? GOLD : SOFT, 0);
+        }
+    }
+
+    private void drawConfirm(Canvas c) {
+        RectF r = new RectF(W / 2 - 440, H / 2 - 200, W / 2 + 440, H / 2 + 200);
+        panel(c, r);
+        String title, b1, b2, yes;
+        if (confirmKind.equals("lang")) {
+            int now = langIndex(lang());
+            title = "Change the verse language?";
+            b1 = "From " + LANG_NAME[now] + " to " + LANG_NAME[langPick] + ".";
+            b2 = "◀ ▶ to pick another.  Your saved verses stay as they are.";
+            yes = "Change";
+        } else {
+            title = "Save this verse?";
+            b1 = verse == null ? "" : Verses.refEn(verse.ref) + " joins your saved verses.";
+            b2 = "Choose “Saved” in the menu (OK) to see them again.";
+            yes = "Save";
+        }
+        text(c, title, r.left + 50, r.top + 82, sansBold, 46, CREAM, 0);
+        text(c, b1, r.left + 50, r.top + 152, confirmKind.equals("lang") ? Typeface.DEFAULT : sans, 32, SOFT, r.width() - 100);
+        text(c, b2, r.left + 50, r.top + 198, sans, 28, 0xFF9CA0B2, r.width() - 100);
+        float kx = key(c, r.left + 50, r.bottom - 112, "OK", yes, true);
+        key(c, kx + 30, r.bottom - 112, "↩", confirmKind.equals("lang") ? "Keep as it is" : "Not now", false);
+    }
+    private float key(Canvas c, float x, float y, String k, String label, boolean primary) {
+        float w = measure(label, sansBold, 30) + 116;
+        paint.setColor(primary ? 0xFFE8BE64 : 0xFF3C4050);
+        c.drawRoundRect(new RectF(x, y, x + w, y + 70), 35, 35, paint);
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3); paint.setColor(primary ? 0xFF14141A : 0xFFE6E6EB);
+        c.drawRoundRect(new RectF(x + 14, y + 14, x + 62, y + 56), 10, 10, paint);
+        paint.setStyle(Paint.Style.FILL);
+        float kw = measure(k, sansBold, 22);
+        text(c, k, x + 38 - kw / 2, y + 43, sansBold, 22, primary ? 0xFF14141A : 0xFFE6E6EB, 0);
+        text(c, label, x + 78, y + 46, sansBold, 30, primary ? 0xFF14141A : 0xFFF0F0F5, 0);
+        return x + w;
+    }
+
+    private void drawGuide(Canvas c) {
+        RectF r = new RectF(W / 2 - 620, 140, W / 2 + 620, H - 120);
+        panel(c, r);
+        text(c, "Using your remote", r.left + 60, r.top + 86, sansBold, 52, CREAM, 0);
+        float rx = r.left + 120, ry = r.top + 150;
+        paint.setColor(0xFF303442);
+        c.drawRoundRect(new RectF(rx, ry, rx + 170, ry + 560), 80, 80, paint);
+        float px = rx + 85, py = ry + 170;
+        paint.setColor(0xFF464A5A); c.drawCircle(px, py, 70, paint);
+        paint.setColor(0xFFE8BE64); c.drawCircle(px, py, 28, paint);
+        paint.setColor(0xFF464A5A); c.drawCircle(px, py + 134, 24, paint);
+        String[][] arrows = {{"▲", "0", "-50"}, {"▼", "0", "50"}, {"◀", "-50", "0"}, {"▶", "50", "0"}, {"↩", "0", "134"}};
+        for (String[] a : arrows) {
+            float w = measure(a[0], Typeface.DEFAULT, 24);
+            text(c, a[0], px + Float.parseFloat(a[1]) - w / 2, py + Float.parseFloat(a[2]) + 9, Typeface.DEFAULT, 24, 0xFFF0F0F5, 0);
+        }
+        String[][] rows = {{"◀  ▶", "Previous / next verse"}, {"OK", "Open the menu: mood, language, save"}, {"▲ hold", "Change verse language — asks first"},
+                {"▼ hold", "Save this verse — asks first"}, {"↩ Back", "Close a menu or cancel"}, {"Long OK", "This guide, any time"}};
+        float y = r.top + 170;
+        for (String[] row : rows) {
+            paint.setColor(0xFF3C4050);
+            c.drawRoundRect(new RectF(r.left + 380, y - 6, r.left + 560, y + 50), 26, 26, paint);
+            float w = measure(row[0], sansBold, 26);
+            text(c, row[0], r.left + 470 - w / 2, y + 31, sansBold, 26, GOLD, 0);
+            text(c, row[1], r.left + 590, y + 34, sans, 36, 0xFFEBEBF0, 0);
+            y += 88;
+        }
+        text(c, "A short press of ▲ or ▼ does nothing, so the remote can rest in your hand.", r.left + 380, r.bottom - 50, sans, 28, 0xFFB4B8C6, 0);
+    }
+
+    private void say(String s) { toast = s; toastAt = SystemClock.uptimeMillis(); invalidate(); }
+    private void drawToast(Canvas c, long now) {
+        float t = (now - toastAt) / 2200f;
+        if (t >= 1) { toastAt = -1; return; }
+        int a = (int) (255 * Math.min(1, Math.min(t * 6, (1 - t) * 4)));
+        float w = measure(toast, sansBold, 32) + 80;
+        paint.setColor(Color.argb(a * 220 / 255, 22, 26, 40));
+        c.drawRoundRect(new RectF(W / 2 - w / 2, 840, W / 2 + w / 2, 912), 36, 36, paint);
+        text(c, toast, W / 2 - w / 2 + 40, 888, sansBold, 32, Color.argb(a, 250, 246, 236), 0);
+    }
+
+    // ------------------------------------------------------------------ the remote
+
+    private void open(int which) { overlay = which; overlayAt = SystemClock.uptimeMillis(); handler.removeCallbacks(autoClose); handler.postDelayed(autoClose, 20_000); invalidate(); }
+    private void close() { overlay = 0; handler.removeCallbacks(autoClose); invalidate(); }
+    private final Runnable autoClose = this::close;
+
+    private void openMenu() {
+        menuRow = 0;
+        moodPick = Math.min(chipOf(mood()), chips() - 1);
+        langPick = langIndex(lang());
+        open(MENU);
+    }
+    private void ask(String kind) {
+        confirmKind = kind;
+        if (kind.equals("lang")) langPick = (langIndex(lang()) + 1) % 3;
+        open(CONFIRM);
+    }
+
+    private void setLang(String l) {
+        prefs.edit().putString("lang", l).apply();
+        makeQr(verse);
+        block = build(verse); oldBlock = null; dotsAt = -1; barKey = "";
+        invalidate();
+    }
+    private void setMood(String m) {
+        prefs.edit().putString("mood", m).apply();
+        verses.use(getContext(), m);
+        show(verses.next(), true);
+        scheduleNext();
+    }
+    private void saveVerse() {
+        if (verse == null) return;
+        say(Verses.save(getContext(), verse) ? "Saved  ✓  " + Verses.refEn(verse.ref) : "Already saved");
+    }
+
+    /** All remote keys come here. @return true when handled */
+    public boolean key(KeyEvent e) {
+        int k = e.getKeyCode();
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN, up = e.getAction() == KeyEvent.ACTION_UP;
+        boolean ok = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_BUTTON_A;
+        long now = SystemClock.uptimeMillis();
+        if (k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || k == KeyEvent.KEYCODE_VOLUME_MUTE || k == KeyEvent.KEYCODE_M) {
+            if (down && e.getRepeatCount() == 0) toggleMute();
+            return true;
+        }
+        if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE) {
+            if (!up) return true;
+            if (overlay != 0) close(); else if (exit != null) exit.run();
+            return true;
+        }
+        if (ok) {
+            if (down) {
+                if (e.getRepeatCount() == 0) { okDownAt = now; okLongDone = false; }
+                else if (!okLongDone && now - okDownAt > 650) { okLongDone = true; open(GUIDE); }
+                return true;
+            }
+            if (up) {
+                if (okLongDone) return true;
+                if (overlay == 0) openMenu();
+                else if (overlay == GUIDE) close();
+                else if (overlay == CONFIRM) {
+                    if (confirmKind.equals("lang")) setLang(LANG_ID[langPick]); else saveVerse();
+                    close();
+                } else if (overlay == MENU) {
+                    switch (menuRow) {
+                        case 0: close(); if (!moodOfChip(moodPick).equals(mood())) setMood(moodOfChip(moodPick)); break;
+                        case 1: close(); if (!LANG_ID[langPick].equals(lang())) setLang(LANG_ID[langPick]); break;
+                        case 2: close(); saveVerse(); break;
+                        default: open(GUIDE);
+                    }
+                }
+                return true;
+            }
+            return true;
+        }
+        if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN) {
+            boolean isUp = k == KeyEvent.KEYCODE_DPAD_UP;
+            if (overlay == MENU) {
+                if (down) { menuRow = isUp ? Math.max(0, menuRow - 1) : Math.min(3, menuRow + 1); open(MENU); }
+                return true;
+            }
+            if (overlay != 0) return true;
+            // only a held press acts, and then it asks first
+            if (down) {
+                if (e.getRepeatCount() == 0) {
+                    if (isUp) { upDownAt = now; upLongDone = false; } else { downDownAt = now; downLongDone = false; }
+                } else if (isUp && !upLongDone && now - upDownAt > 700) { upLongDone = true; ask("lang"); }
+                else if (!isUp && !downLongDone && now - downDownAt > 700) { downLongDone = true; ask("save"); }
+            }
+            return true;
+        }
+        if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_MEDIA_NEXT || k == KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                || k == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || k == KeyEvent.KEYCODE_MEDIA_REWIND) {
+            if (!down) return true;
+            boolean right = k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_MEDIA_NEXT || k == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
+            int d = right ? 1 : -1;
+            if (overlay == MENU) {
+                if (menuRow == 0) moodPick = (moodPick + d + chips()) % chips();
+                else if (menuRow == 1) langPick = (langPick + d + 3) % 3;
+                open(MENU);
+            } else if (overlay == CONFIRM) {
+                if (confirmKind.equals("lang")) { langPick = (langPick + d + 3) % 3; if (LANG_ID[langPick].equals(lang())) langPick = (langPick + d + 3) % 3; open(CONFIRM); }
+            } else if (overlay == 0 && e.getRepeatCount() % 4 == 0) {
+                show(right ? verses.next() : verses.previous(), true);
+                scheduleNext();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) { return key(event) || super.onKeyDown(keyCode, event); }
+    @Override public boolean onKeyUp(int keyCode, KeyEvent event) { return key(event) || super.onKeyUp(keyCode, event); }
+}

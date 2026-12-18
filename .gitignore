@@ -1,0 +1,10 @@
+build/
+.gradle/
+app/build/
+app/src/main/assets/bible_verses.json
+app/src/main/res/raw/
+app/src/main/res/drawable-nodpi/velthon_original.webp
+*.jks
+*.p12
+keystore-password.txt
+local.properties
