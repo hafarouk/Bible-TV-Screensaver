@@ -527,20 +527,20 @@ public class WindowView extends View {
         String place = city.isEmpty() ? (ar ? "جارٍ تحديد الموقع…" : "Finding your city…") : city + ((cc.equals("CA") || cc.equals("US")) && !reg.isEmpty() && reg.length() <= 3 ? ", " + reg : "");
         if (Info.hasWeather(ctx)) {
             int code = ip.getInt("wx_code", 0);
-            text(c, Info.condition(code, ar), WX, 70, ar ? arabicBold : sansBold, 30, CREAM, 830 - WX);
+            text(c, Info.condition(code, ar), WX, 70, ar ? arabicBold : sansBold, 30, CREAM, 860 - WX);
         } else text(c, ar ? "الطقس" : "Weather", WX, 70, ar ? arabicBold : sansBold, 34, SOFT, 0);
         if (!cc.isEmpty()) flag(c, cc, WX, 92);
-        text(c, place, cc.isEmpty() ? WX : WX + 50, 114, sans, 26, SOFT, 830 - WX - (cc.isEmpty() ? 0 : 50));
+        text(c, place, cc.isEmpty() ? WX : WX + 50, 114, sans, 26, SOFT, 860 - WX - (cc.isEmpty() ? 0 : 50));
         // the next 12 hours
         String[] fc = ip.getString("wx_fc", "").split(";");
         if (Info.hasWeather(ctx) && fc.length >= 1 && !fc[0].isEmpty()) {
-            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 846, 38, ar ? arabicBold : sansBold, 24, GOLD, 0);
+            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 878, 38, ar ? arabicBold : sansBold, 24, GOLD, 0);
             boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
             for (int i = 0; i < fc.length && i < 4; i++) {
                 String[] f = fc[i].split(",");
                 if (f.length < 4) continue;
                 int hr = Integer.parseInt(f[0]);
-                float x = 880 + i * 92;
+                float x = 912 + i * 86;
                 Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
                 if (ic != null) c.drawBitmap(ic, null, new RectF(x - 26, 46, x + 26, 98), bmp);
                 String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
@@ -557,7 +557,7 @@ public class WindowView extends View {
         String cal = prefs.getString("church", "orthodox");
         float y1 = 62, y2 = 116;
         if (!cal.equals("off")) {
-            float bx = 1206, by = 46;
+            float bx = 1240, by = 46;
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3); paint.setColor(GOLD);
             c.drawCircle(bx, by, 20, paint);
             paint.setStrokeWidth(4);
@@ -567,18 +567,18 @@ public class WindowView extends View {
             Calendar today = Calendar.getInstance();
             String date = cal.equals("orthodox") ? Church.copticDate(today, ar) : new SimpleDateFormat(ar ? "d MMMM" : "MMMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(today.getTime());
             if (ar) date = arDigits(date);
-            text(c, date, 1240, y1, ar ? arabicBold : sansBold, 28, GOLD, 0);
+            text(c, date, 1274, y1, ar ? arabicBold : sansBold, 28, GOLD, 0);
             Church.Feast f = Church.today(ctx);
             String[] season = Church.season(ctx);
             Church.Feast monthly = Church.monthly(ctx);
             String what = f != null ? f.in(ar ? "ar" : "en") : season != null ? (ar ? season[1] : season[0]) : monthly != null ? monthly.in(ar ? "ar" : "en") : "";
             float dw = measure(date, ar ? arabicBold : sansBold, 28);
-            text(c, what, 1240 + dw + 14, y1, ar ? arabic : sans, 26, CREAM, 1600 - 1240 - dw - 16);
+            text(c, what, 1274 + dw + 14, y1, ar ? arabic : sans, 26, CREAM, 1600 - 1274 - dw - 16);
         }
         // the country's public holiday
         String hol = ip.getString(ar ? "hol_local" : "hol_name", "");
         if (!hol.isEmpty()) {
-            float x = 1192;
+            float x = 1222;
             if (!cc.isEmpty()) flag(c, cc, x, y2 - 22);
             float nx = x + (cc.isEmpty() ? 0 : 52);
             boolean today = ip.getBoolean("hol_today", false);
@@ -668,7 +668,7 @@ public class WindowView extends View {
         }
         float right = ap.isEmpty() && !Info.hasWeather(ctx) ? db.right : sideX + pw;
         lineX = db.left; lineY = top + cut + 1.5f;   // the gold line: drawn in drawBar, from here across the screen
-        WX = Math.max(500, right + 36);
+        WX = Math.max(650, right + 30);   // steady: wide enough for 00:00 PM, so it never jumps
     }
 
     private String holidayDate(String iso, boolean ar) {
