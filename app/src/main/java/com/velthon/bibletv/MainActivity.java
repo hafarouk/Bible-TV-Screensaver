@@ -192,8 +192,13 @@ public class MainActivity extends Activity {
             }
         });
 
-        heading("");
+        heading("SCREENSAVER");
+        boolean mine = Keeper.keep(this);
+        TextView st = text(mine ? "✓  This is your TV's screensaver" : "This app is not your TV's screensaver yet", 16, mine ? 0xff9be39b : WHITE);
+        st.setPadding(6, 4, 0, 4);
+        panel.addView(st);
         action("▶   Preview the screensaver", () -> startActivity(new Intent(this, PreviewActivity.class)));
+        if (!mine) action("★   Make it my screensaver (one time, no computer needed)", this::makeMine);
         action("⚙   Open TV screensaver selection", this::openTvSettings);
         TextView help = text("On the screen: ◀ ▶ verses · OK menu · hold OK for the remote guide · hold ▲ language · hold ▼ save (both ask first).\n"
                 + "Android TV: Settings → Device Preferences → Screen saver. Some Google TV and Fire TV models block third-party screensavers.", 13, SUB);
@@ -240,6 +245,49 @@ public class MainActivity extends Activity {
                 {"Saskatchewan", "SK"}, {"Nova Scotia", "NS"}, {"New Brunswick", "NB"}, {"Newfoundland and Labrador", "NL"}, {"Prince Edward Island", "PE"}};
         for (String[] p : pr) if (p[0].equalsIgnoreCase(name)) return p[1];
         return "US".equals(cc) ? name : "";
+    }
+
+    /**
+     * Some TVs (Fire TV, Skyworth and other Google TVs) hide outside screensavers or put their own back. With
+     * ADB debugging on, the app asks the TV itself, once, and then keeps the choice.
+     */
+    private void makeMine() {
+        new Thread(() -> {
+            boolean on = LocalAdb.listening();
+            handler.post(() -> {
+                if (!on) {
+                    new AlertDialog.Builder(this).setTitle("One step on the TV first")
+                            .setMessage("1.  Open the TV's Settings → Device Preferences → About (Fire TV: My Fire TV → About).\n"
+                                    + "2.  Select “Build” (Fire TV: your TV's name) 7 times until it says you are a developer.\n"
+                                    + "3.  Back in Settings, open Developer options and turn on “USB debugging” or “ADB debugging”.\n"
+                                    + "4.  Come back here and choose “Make it my screensaver” again.\n\n"
+                                    + "The TV will ask “Allow debugging?” — choose “Always allow”. The app then switches debugging off again.")
+                            .setPositiveButton("OK", null).show();
+                    return;
+                }
+                Toast.makeText(this, "Asking the TV… choose “Always allow” on its question.", Toast.LENGTH_LONG).show();
+                new Thread(() -> {
+                    String out;
+                    try {
+                        out = LocalAdb.shell(getFilesDir(), "pm grant " + getPackageName() + " android.permission.WRITE_SECURE_SETTINGS; "
+                                + "settings put secure screensaver_components " + Keeper.ME + "; settings put secure screensaver_enabled 1; "
+                                + "settings get secure screensaver_components; echo VELTHON_DONE");
+                    } catch (Exception e) { out = "error " + e.getMessage(); }
+                    final boolean ok = out.contains("VELTHON_DONE") && out.contains("bibletv");
+                    if (ok) {
+                        prefs.edit().putBoolean("keep_screensaver", true).apply();
+                        try { LocalAdb.shell(getFilesDir(), "settings put global adb_enabled 0"); } catch (Exception ignored) { }
+                    }
+                    handler.post(() -> {
+                        new AlertDialog.Builder(this).setTitle(ok ? "Done" : "Not yet")
+                                .setMessage(ok ? "TV Bible Screensaver is now your TV's screensaver, and the app will keep it that way. Debugging is switched off again."
+                                        : "The TV did not allow it. Choose “Make it my screensaver” again and answer “Always allow” on the TV's question.")
+                                .setPositiveButton("OK", null).show();
+                        render();
+                    });
+                }).start();
+            });
+        }).start();
     }
 
     private void openTvSettings() {
