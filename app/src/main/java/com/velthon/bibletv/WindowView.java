@@ -519,20 +519,20 @@ public class WindowView extends View {
         String place = city.isEmpty() ? (ar ? "جارٍ تحديد الموقع…" : "Finding your city…") : city + ((cc.equals("CA") || cc.equals("US")) && !reg.isEmpty() && reg.length() <= 3 ? ", " + reg : "");
         if (Info.hasWeather(ctx)) {
             int code = ip.getInt("wx_code", 0);
-            text(c, Info.condition(code, ar), WX, 70, ar ? arabicBold : sansBold, 34, CREAM, 780 - WX);
+            text(c, Info.condition(code, ar), WX, 70, ar ? arabicBold : sansBold, 30, CREAM, 830 - WX);
         } else text(c, ar ? "الطقس" : "Weather", WX, 70, ar ? arabicBold : sansBold, 34, SOFT, 0);
         if (!cc.isEmpty()) flag(c, cc, WX, 92);
-        text(c, place, cc.isEmpty() ? WX : WX + 50, 114, sans, 28, SOFT, 780 - WX - (cc.isEmpty() ? 0 : 50));
+        text(c, place, cc.isEmpty() ? WX : WX + 50, 114, sans, 26, SOFT, 830 - WX - (cc.isEmpty() ? 0 : 50));
         // the next 12 hours
         String[] fc = ip.getString("wx_fc", "").split(";");
         if (Info.hasWeather(ctx) && fc.length >= 1 && !fc[0].isEmpty()) {
-            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 800, 38, ar ? arabicBold : sansBold, 24, GOLD, 0);
+            text(c, ar ? "خلال ١٢ ساعة" : "Next 12 hr", 846, 38, ar ? arabicBold : sansBold, 24, GOLD, 0);
             boolean h24 = android.text.format.DateFormat.is24HourFormat(ctx);
             for (int i = 0; i < fc.length && i < 4; i++) {
                 String[] f = fc[i].split(",");
                 if (f.length < 4) continue;
                 int hr = Integer.parseInt(f[0]);
-                float x = 845 + i * 96;
+                float x = 880 + i * 92;
                 Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
                 if (ic != null) c.drawBitmap(ic, null, new RectF(x - 26, 46, x + 26, 98), bmp);
                 String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
@@ -613,7 +613,7 @@ public class WindowView extends View {
         p.setTypeface(clockFace); p.setLetterSpacing(0.01f);
         Rect zr = new Rect();
         p.setTextSize(1000); p.getTextBounds("0", 0, 1, zr);
-        float digitH = 150, top = 8, line = 146;                 // the line hides the digits' feet, as on the phone
+        float digitH = 134, top = 14, line = 146;                 // the line hides the digits' feet, as on the phone
         float size = 1000 * digitH / zr.height();
         p.setTextSize(size);
         Path path = new Path();
@@ -630,7 +630,7 @@ public class WindowView extends View {
         float right = db.right;
         Typeface thin = Typeface.create("sans-serif-light", Typeface.NORMAL);
         // AM/PM thin, standing on the line; the temperature now and its icon above it (in 24-hour time, they stand alone)
-        tp.setTypeface(thin); tp.setTextSize(52); tp.setColor(0xFFF2F2F2); tp.setShadowLayer(6, 0, 2, 0xC0000000);
+        tp.setTypeface(thin); tp.setTextSize(46); tp.setColor(0xFFF2F2F2); tp.setShadowLayer(6, 0, 2, 0xC0000000);
         float ax = db.right + 12, aw = ap.isEmpty() ? 0 : tp.measureText(ap);
         if (!ap.isEmpty()) c.drawText(ap, ax, line - 8, tp);
         SharedPreferences ip = Info.p(ctx);
@@ -649,7 +649,7 @@ public class WindowView extends View {
         // the one gold line, as long as the clock
         paint.setColor(0xFFF0B43C);
         c.drawRoundRect(new RectF(x - 4, line, right + 4, line + 5), 2.5f, 2.5f, paint);
-        WX = Math.max(500, right + 44);   // steady: the column does not jump as the minutes change
+        WX = Math.max(500, right + 36);   // steady: the column does not jump as the minutes change
     }
 
     private String holidayDate(String iso, boolean ar) {
