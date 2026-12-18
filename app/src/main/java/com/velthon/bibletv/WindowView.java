@@ -536,10 +536,12 @@ public class WindowView extends View {
                 Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
                 if (ic != null) c.drawBitmap(ic, null, new RectF(x - 26, 46, x + 26, 98), bmp);
                 String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
-                String s = ar ? arDigits(hs + "  " + f[1]) + "°" : hs + "  " + f[1] + "°";
+                // each hour as a little card: the icon, the hour, the temperature below it
+                String tt = ar ? arDigits(f[1]) + "°" : f[1] + "°";
+                if (ar) hs = arDigits(hs);
                 Typeface ft = ar ? arabic : sans;
-                float w = measure(s, ft, 21);
-                text(c, s, x - w / 2, 124, ft, 21, CREAM, 0);
+                text(c, hs, x - measure(hs, ft, 20) / 2, 118, ft, 20, SOFT, 0);
+                text(c, tt, x - measure(tt, sansBold, 24) / 2, 148, sansBold, 24, CREAM, 0);
             }
         }
         divider(c, 1140);
@@ -608,7 +610,7 @@ public class WindowView extends View {
         String t = (hr < 10 ? "0" : "") + hr + ":" + (k.get(Calendar.MINUTE) < 10 ? "0" : "") + k.get(Calendar.MINUTE);
         String ap = h24 ? "" : (k.get(Calendar.AM_PM) == Calendar.AM ? "AM" : "PM");
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setTypeface(clockFace); p.setLetterSpacing(-0.07f);
+        p.setTypeface(clockFace); p.setLetterSpacing(0.01f);
         Rect zr = new Rect();
         p.setTextSize(1000); p.getTextBounds("0", 0, 1, zr);
         float digitH = 150, top = 8, line = 146;                 // the line hides the digits' feet, as on the phone
@@ -703,8 +705,8 @@ public class WindowView extends View {
             paint.setColor(0xFFFFFFFF);
             c.drawRect(x + 27, y + 23, x + 31, y + 47, paint);
             c.drawRect(x + 19, y + 30, x + 39, y + 34, paint);
-            String en = i == 0 ? "All verses" : i == 7 ? "Saved" : Verses.MOOD_EN[i - 1];
-            String ar = i == 0 ? "كل الآيات" : i == 7 ? "المحفوظة" : Verses.MOOD_AR[i - 1];
+            String en = i == 0 ? "All" : i == 7 ? "Saved" : Verses.MOOD_EN[i - 1];
+            String ar = i == 0 ? "الكل" : i == 7 ? "المحفوظة" : Verses.MOOD_AR[i - 1];
             int tc = on && (i == 1 || i == 7) ? 0xFF1A1A20 : CREAM;
             text(c, en, x + 56, y + 32, sansBold, 30, tc, cw - 72);
             text(c, ar, x + 56, y + 64, arabic, 24, tc, cw - 72);
