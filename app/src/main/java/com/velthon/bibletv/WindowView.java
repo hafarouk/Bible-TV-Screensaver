@@ -462,18 +462,24 @@ public class WindowView extends View {
         c.drawRect(0, 0, W, 230, paint);
         paint.setShader(null);
         c.drawBitmap(bar, 40, 20, bmp);
+        // one gold line: under the clock, cutting its digits, and on all the way across to the other side
+        float lx = 40 + lineX, ly = 20 + lineY;
+        if (goldLine == null) goldLine = new LinearGradient(lx, 0, W - 30, 0, new int[] {0xFFF0B43C, 0xFFF0B43C, 0x00F0B43C}, new float[] {0, .9f, 1}, Shader.TileMode.CLAMP);
+        paint.setShader(goldLine);
+        c.drawRoundRect(new RectF(lx, ly, W - 30, ly + 5), 2.5f, 2.5f, paint);
+        paint.setShader(null);
         drawQr(c);
     }
-    private Shader topShade;
+    private Shader topShade, goldLine;
 
     /** The QR code in whole screen pixels per square, never blurred by scaling, on a white tile with a quiet margin. */
     private void drawQr(Canvas c) {
         if (qr == null) return;
         float sx = getWidth() / W, sy = getHeight() / H;
         int n = qr.getWidth();
-        int cell = Math.max(2, (int) Math.floor(128 * Math.min(sx, sy) / n));
+        int cell = Math.max(2, (int) Math.floor(116 * Math.min(sx, sy) / n));
         int size = cell * n;
-        int right = Math.round((W - 56) * sx), top = Math.round(40 * sy);
+        int right = Math.round((W - 56) * sx), top = Math.round(28 * sy);
         int left = right - size;
         c.save();
         c.scale(1 / sx, 1 / sy);
@@ -598,7 +604,7 @@ public class WindowView extends View {
     /** The bar's dividers are drawn in the same line as its frame. */
     private void divider(Canvas c, float x) { }   // no frame, no dividers: one gold line under the bar holds it together
 
-    private float WX = 560;   // where the weather column starts (just after the clock)
+    private float WX = 560, lineX = 120, lineY = 158;   // where the weather column starts (just after the clock)
 
     /** As on the phone's lock screen: tall white digits standing on one gold line, AM/PM thin beside them, the temperature and its icon above. */
     private void drawClock(Canvas c, float x, boolean ar) {
@@ -613,7 +619,7 @@ public class WindowView extends View {
         p.setTypeface(clockFace); p.setLetterSpacing(0.01f);
         Rect zr = new Rect();
         p.setTextSize(1000); p.getTextBounds("0", 0, 1, zr);
-        float digitH = 134, top = 14, line = 146;                 // the line hides the digits' feet, as on the phone
+        float digitH = 142, line = 158, top = line + 14 - digitH;   // the gold line cuts off the digits' feet, as on the phone
         float size = 1000 * digitH / zr.height();
         p.setTextSize(size);
         Path path = new Path();
@@ -646,9 +652,7 @@ public class WindowView extends View {
             if (ic != null) c.drawBitmap(ic, null, new RectF(ax + aw / 2 - 22, ty + 6, ax + aw / 2 + 22, ty + 50), bmp);
         }
         if (aw > 0) right = ax + aw;
-        // the one gold line, as long as the clock
-        paint.setColor(0xFFF0B43C);
-        c.drawRoundRect(new RectF(x - 4, line, right + 4, line + 5), 2.5f, 2.5f, paint);
+        lineX = x - 4; lineY = line;   // the gold line itself is drawn across the whole screen in drawBar
         WX = Math.max(500, right + 36);   // steady: the column does not jump as the minutes change
     }
 
