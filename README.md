@@ -1,4 +1,6 @@
-TV Bible Screensaver 2.0 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.0.apk
+TV Bible Screensaver 2.1 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.1.apk
+
+New in 2.1: the clock (tall digits on one gold line, as on the phone), no frame on the top bar, a sharp QR code, the phone app's fonts, verses sized to fit, the mood bar always shown, Paz y Espacio music back, and only uplifting verses.
 
 Rebuilt from 1.6 with the new window design:
 - The view behind the window follows the real weather (sun, cloud, rain, storm, snow, fog, clear or cloudy night), with rain, snow, stars and fog moving behind the glass. Option: view off (frosted glass).
