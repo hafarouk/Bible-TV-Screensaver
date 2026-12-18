@@ -1,3 +1,18 @@
+TV Bible Screensaver 2.0 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.0.apk
+
+Rebuilt from 1.6 with the new window design:
+- The view behind the window follows the real weather (sun, cloud, rain, storm, snow, fog, clear or cloudy night), with rain, snow, stars and fog moving behind the glass. Option: view off (frosted glass).
+- The lantern is lit from sunset to sunrise (or always on, or off).
+- A glass bar on top: weather now and the next 12 hours, the city, the Coptic date with today's feast or fast, the country's next public holiday, and a QR code to read the verse in the Bible.
+- "Read me when…": Happy, Thankful, Angry, Anxious, Lonely, Sad. The verse takes the mood's colour.
+- Golden dots fly from one verse to the next; each verse stays 1 minute (30 sec to 5 min).
+- Remote: ◀ ▶ verses, OK menu, hold OK for the guide. Language (hold ▲) and saving (hold ▼) ask first, so nothing changes by accident.
+- Location: the TV's own location first, or "Choose my city" in the settings; the internet address only as a last resort.
+- "Make it my screensaver" and keeping it selected.
+- Install note: 2.0 is signed with a new key. Uninstall the old TV Bible Screensaver once before installing.
+
+---
+
 TV Bible Screensaver 1.71: the same version for Fire Stick, Android TV and Samsung TV.
 
 New in 1.71: the window effects (evening sky, dusk, fog, the real-window film shading, the branches and rain drips) now stay on the glass only. Nothing is drawn over the lantern, the Bible, the mug or the plant any more.
