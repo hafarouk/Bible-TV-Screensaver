@@ -458,6 +458,7 @@ public class WindowView extends View {
         }
         // a soft shade at the top so the bar reads on any sky, and one gold line under it
         if (topShade == null) topShade = new LinearGradient(0, 0, 0, 230, 0x8C000000, 0x00000000, Shader.TileMode.CLAMP);
+        paint.setColor(0xFF000000);   // full strength: a shader is drawn at the paint's own alpha
         paint.setShader(topShade);
         c.drawRect(0, 0, W, 230, paint);
         paint.setShader(null);
@@ -465,6 +466,7 @@ public class WindowView extends View {
         // one gold line: under the clock, cutting its digits, and on all the way across to the other side
         float lx = 40 + lineX, ly = 20 + lineY;
         if (goldLine == null) goldLine = new LinearGradient(lx, 0, W - 30, 0, new int[] {0xFFF0B43C, 0xFFF0B43C, 0x00F0B43C}, new float[] {0, .9f, 1}, Shader.TileMode.CLAMP);
+        paint.setColor(0xFF000000);
         paint.setShader(goldLine);
         c.drawRoundRect(new RectF(lx, ly, W - 30, ly + 5), 2.5f, 2.5f, paint);
         paint.setShader(null);
