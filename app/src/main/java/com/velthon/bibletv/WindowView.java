@@ -57,6 +57,7 @@ public class WindowView extends View {
 
     private final Typeface serif, sans, sansBold;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);   // pictures: never tinted or faded
     private final TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
 
     // the scene
@@ -97,6 +98,18 @@ public class WindowView extends View {
         sansBold = font("fonts/sourcesans_semibold.ttf", Typeface.DEFAULT_BOLD);
         fx = new WeatherFx(1.6f);
         tvMark = asset("tv_mark.png", 2);
+        shade = glow(0xFF000000);
+        warm = glow(0xFFFFBE6E);
+    }
+    private final Bitmap shade, warm;
+    private final Paint glowPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    /** A round soft glow, strongest in the middle, as a small picture. */
+    private static Bitmap glow(int color) {
+        Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new RadialGradient(64, 64, 64, new int[] {color, color & 0x80FFFFFF, color & 0x00FFFFFF}, new float[] {0, .45f, 1}, Shader.TileMode.CLAMP));
+        new Canvas(b).drawCircle(64, 64, 64, p);
+        return b;
     }
 
     void onExit(Runnable r) { exit = r; }
@@ -199,10 +212,10 @@ public class WindowView extends View {
         c.drawColor(0xFF15110E);
         if (sky != null) {
             if (view) {
-                c.drawBitmap(sky, src, full, paint);
+                c.drawBitmap(sky, src, full, bmp);
                 fx.draw(c, W * .853f, H * .47f, .15f);
             } else {
-                c.drawBitmap(frost, src, full, paint);
+                c.drawBitmap(frost, src, full, bmp);
                 paint.setColor(0x30E8EEF6);
                 c.drawRect(full, paint);
             }
@@ -214,7 +227,7 @@ public class WindowView extends View {
         c.drawPath(glint, paint);
         if (sill != null) {
             float sh = sill.getHeight() * W / sill.getWidth();
-            c.drawBitmap(sill, null, new RectF(0, H - sh, W, H), paint);
+            c.drawBitmap(sill, null, new RectF(0, H - sh, W, H), bmp);
             if (sillLit) candleGlow(c, now, H - sh, sh);
         }
         drawVerse(c, now);
@@ -232,9 +245,9 @@ public class WindowView extends View {
         float x = W * .121f, y = top + sh * .43f;
         double t = now / 1000.0;
         float f = (float) (.82 + .1 * Math.sin(t * 7.3) + .08 * Math.sin(t * 13.1 + 1));
-        paint.setShader(new RadialGradient(x, y, 190 * f, new int[] {Color.argb((int) (70 * f), 255, 190, 110), 0}, null, Shader.TileMode.CLAMP));
-        c.drawCircle(x, y, 190 * f, paint);
-        paint.setShader(null);
+        float r = 200 * f;
+        glowPaint.setAlpha((int) (75 * f));
+        c.drawBitmap(warm, null, new RectF(x - r, y - r, x + r, y + r), glowPaint);
     }
 
     // ------------------------------------------------------------------ the verse
@@ -296,12 +309,10 @@ public class WindowView extends View {
     private void drawBlock(Canvas c, Block b, int alpha) {
         if (b == null || alpha <= 0) return;
         // a soft shade behind the words so they read on any sky
-        float cyy = (b.top + b.bottom) / 2, r = Math.max(420, (b.bottom - b.top) * .9f);
-        paint.setShader(new RadialGradient(W / 2, cyy, r * 1.6f, new int[] {Color.argb(alpha * 95 / 255, 0, 0, 0), 0}, null, Shader.TileMode.CLAMP));
-        c.save(); c.scale(1.6f, 1f / 1.6f * 1.1f, W / 2, cyy);
-        c.drawCircle(W / 2, cyy, r * 1.6f, paint);
-        c.restore();
-        paint.setShader(null);
+        float cyy = (b.top + b.bottom) / 2, ry = Math.max(300, (b.bottom - b.top) * .85f + 120);
+        boolean bright = skyKind.equals("sunny") || skyKind.equals("partly") || skyKind.equals("snow") || skyKind.equals("fog") || skyKind.equals("cloudy");
+        glowPaint.setAlpha(alpha * (bright ? 150 : 100) / 255);
+        c.drawBitmap(shade, null, new RectF(W / 2 - 1150, cyy - ry, W / 2 + 1150, cyy + ry), glowPaint);
         StaticLayout[] ls = {b.en, b.enRef, b.ar, b.arRef};
         for (int i = 0; i < 4; i++) {
             if (ls[i] == null) continue;
@@ -440,7 +451,7 @@ public class WindowView extends View {
             paintBar(new Canvas(bar));
             barKey = key;
         }
-        c.drawBitmap(bar, 40, 30, paint);
+        c.drawBitmap(bar, 40, 30, bmp);
     }
     private String minuteKey() {
         Calendar k = Calendar.getInstance();
@@ -456,7 +467,7 @@ public class WindowView extends View {
 
     private void flag(Canvas c, String cc, float x, float y) {
         Bitmap f = icon("flags/" + cc.toLowerCase(Locale.ROOT) + ".png");
-        if (f != null) { c.drawBitmap(f, null, new RectF(x, y, x + 40, y + 24), paint); return; }
+        if (f != null) { c.drawBitmap(f, null, new RectF(x, y, x + 40, y + 24), bmp); return; }
         text(c, Info.flag(cc), x, y + 22, Typeface.DEFAULT, 24, 0xFFFFFFFF, 0);
     }
 
@@ -471,7 +482,7 @@ public class WindowView extends View {
         c.drawRoundRect(r, 44, 44, paint);
         paint.setStyle(Paint.Style.FILL);
         // the TV mark
-        if (tvMark != null) c.drawBitmap(tvMark, null, new RectF(34, 34, 106, 106), paint);
+        if (tvMark != null) c.drawBitmap(tvMark, null, new RectF(34, 34, 106, 106), bmp);
         divider(c, 140);
         // weather now
         String cc = ip.getString("cc", "");
@@ -481,7 +492,7 @@ public class WindowView extends View {
         if (Info.hasWeather(ctx)) {
             int code = ip.getInt("wx_code", 0);
             Bitmap ic = icon("wx/" + Info.icon(code, Info.night(ctx)) + ".png");
-            if (ic != null) c.drawBitmap(ic, null, new RectF(160, 18, 250, 108), paint);
+            if (ic != null) c.drawBitmap(ic, null, new RectF(160, 18, 250, 108), bmp);
             String temp = ip.getInt("wx_temp", 0) + (ip.getBoolean("wx_f", false) ? "°F" : "°C");
             text(c, temp, 262, 74, sansBold, 48, CREAM, 0);
             text(c, Info.condition(code, ar), 272 + measure(temp, sansBold, 48), 72, sans, 32, CREAM, 560 - 272 - measure(temp, sansBold, 48));
@@ -499,7 +510,7 @@ public class WindowView extends View {
                 int hr = Integer.parseInt(f[0]);
                 float x = 700 + i * 120;
                 Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
-                if (ic != null) c.drawBitmap(ic, null, new RectF(x - 28, 46, x + 28, 102), paint);
+                if (ic != null) c.drawBitmap(ic, null, new RectF(x - 28, 46, x + 28, 102), bmp);
                 String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
                 String s = hs + "  " + f[1] + "°";
                 float w = measure(s, sans, 25);
@@ -535,7 +546,7 @@ public class WindowView extends View {
             if (!cc.isEmpty()) flag(c, cc, x, y2 - 22);
             float nx = x + (cc.isEmpty() ? 0 : 52);
             boolean today = ip.getBoolean("hol_today", false);
-            String when = today ? (ar ? "عطلة رسمية اليوم" : "public holiday today") : holidayDate(ip.getString("hol_date", ""), ar);
+            String when = today ? (ar ? "اليوم" : "today") : holidayDate(ip.getString("hol_date", ""), ar);
             float ww = measure(when, sans, 27);
             text(c, hol, nx, y2, sansBold, 31, today ? GOLD : CREAM, 1600 - nx - ww - 14);
             float hw = Math.min(measure(hol, sansBold, 31), 1600 - nx - ww - 14);
@@ -559,7 +570,7 @@ public class WindowView extends View {
     private String holidayDate(String iso, boolean ar) {
         try {
             java.util.Date d = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(iso);
-            return (ar ? "عطلة رسمية · " : "holiday · ") + new SimpleDateFormat(ar ? "d MMM" : "MMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(d);
+            return new SimpleDateFormat(ar ? "d MMM" : "MMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(d);
         } catch (Exception e) { return ""; }
     }
 

@@ -19,8 +19,19 @@ adb shell input keyevent --longpress 19; sleep 2; shot 09_confirm_language
 key 4; sleep 1
 adb shell input keyevent --longpress 20; sleep 2; shot 10_confirm_save
 key 23; sleep 1; shot 11_saved
-# night and the candle, the view off: set through the menu's settings
-key 4; sleep 1
+key 4; sleep 2
+# each kind of weather behind the window, night and day, the view off, Arabic
+look() { adb shell am start -S -W -n $P/.PreviewActivity --es set "$2"; sleep ${3:-9}; shot $1; }
+look 12_rain_night_ar "sky_test=rain,night_test=true,lang=ar,mood=,candle=auto,view=on"
+look 13_snow_day "sky_test=snow,night_test=false,lang=both"
+look 14_view_off "sky_test=snow,night_test=false,view=off,lang=en"
+look 15_clear_night "sky_test=night,night_test=true,view=on,lang=both,mood=sad"
+look 16_storm "sky_test=storm,night_test=false,mood=,candle=on"
+look 17_fog "sky_test=fog,night_test=false,candle=auto"
+look 18_cloudy_en "sky_test=cloudy,lang=en"
+look 19_real "sky_test=,night_test=,lang=both" 12
+adb shell am start -S -W -n $P/.MainActivity; sleep 6; shot 20_settings_after
+key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; sleep 2; shot 21_settings_scrolled
 adb shell run-as $P cat shared_prefs/info.xml > $R/info.xml
 adb shell run-as $P cat shared_prefs/settings.xml > $R/settings.xml
 adb shell dumpsys gfxinfo $P | sed -n '1,40p' > $R/perf.txt

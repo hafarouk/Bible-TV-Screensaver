@@ -40,9 +40,13 @@ final class Info {
     private static volatile boolean running;
 
     /** Refreshes what is out of date, on a background thread; {@code done} runs on that thread afterwards. */
+    private static final java.util.ArrayList<Runnable> waiting = new java.util.ArrayList<>();
     static void refresh(Context context, boolean force, Runnable done) {
-        if (running) return;
-        running = true;
+        synchronized (waiting) {
+            if (done != null) waiting.add(done);
+            if (running) return;                      // the one already running tells everyone waiting
+            running = true;
+        }
         final Context c = context.getApplicationContext();
         new Thread(() -> {
             try {
@@ -56,8 +60,9 @@ final class Info {
                 }
             } catch (Throwable ignored) {
             } finally {
-                running = false;
-                if (done != null) done.run();
+                java.util.ArrayList<Runnable> tell;
+                synchronized (waiting) { running = false; tell = new java.util.ArrayList<>(waiting); waiting.clear(); }
+                for (Runnable r : tell) try { r.run(); } catch (Throwable ignored) { }
             }
         }, "info").start();
     }
@@ -244,6 +249,7 @@ final class Info {
     /** Is it night where the TV is (between sunset and sunrise)? Without weather, 7 PM to 6 AM. */
     static boolean night(Context c) {
         SharedPreferences ip = p(c);
+        if (settings(c).contains("night_test")) return settings(c).getBoolean("night_test", false);
         int rise = ip.getInt("sunrise", 6 * 60), set = ip.getInt("sunset", 19 * 60);
         long m;
         if (ip.contains("utc_off")) m = ((System.currentTimeMillis() / 60000 + ip.getInt("utc_off", 0) / 60) % 1440 + 1440) % 1440;
@@ -253,6 +259,8 @@ final class Info {
 
     /** The picture behind the window for the weather now. */
     static String sky(Context c) {
+        String test = settings(c).getString("sky_test", "");
+        if (!test.isEmpty()) return test;
         boolean n = night(c);
         int code = hasWeather(c) ? p(c).getInt("wx_code", 1) : 1;
         if (code >= 95) return "storm";

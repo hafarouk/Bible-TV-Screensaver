@@ -172,13 +172,13 @@ public class MainActivity extends Activity {
         TextView loc = text(line, 16, WHITE);
         loc.setPadding(6, 4, 0, 4);
         panel.addView(loc);
-        action("📍  Choose my city…", this::chooseCity);
+        action("◎   Choose my city…", this::chooseCity);
         if (prefs.contains("my_lat")) action("↺  Find my city automatically again", () -> {
             prefs.edit().remove("my_lat").remove("my_lon").remove("my_city").remove("my_region").remove("my_cc").apply();
             if (!Info.canLocate(this)) askLocation();
             Info.refresh(this, true, () -> handler.post(this::render));
         });
-        else if (!Info.canLocate(this)) action("📡  Let the app use this TV's location (more accurate)", this::askLocation);
+        else if (!Info.canLocate(this)) action("◎   Let the app use this TV's location (more accurate)", this::askLocation);
 
         heading("MUSIC");
         row("Background music", "music_track", new String[] {"Off", "Soft Piano", "Gentle Strings", "Peaceful Ambient"}, new String[] {"off", "piano", "strings", "ambient"}, "piano");
