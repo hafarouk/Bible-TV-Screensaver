@@ -1,4 +1,6 @@
-TV Bible Screensaver 2.3 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.3.apk
+TV Bible Screensaver 2.4 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.4.apk
+
+New in 2.4: ▼ opens the mood bar to choose a mood; verses take their mood colour; the Coptic date in Arabic under the gold line; VELTHON weather icons; the gold line fades at both ends.
 
 New in 2.3: the clock is now exactly the phone lock-screen clock, with the gold line running across the screen.
 
