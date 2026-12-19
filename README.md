@@ -1,4 +1,6 @@
-TV Bible Screensaver 2.2 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.2.apk
+TV Bible Screensaver 2.3 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.3.apk
+
+New in 2.3: the clock is now exactly the phone lock-screen clock, with the gold line running across the screen.
 
 New in 2.2: the gold line cuts the clock digits and runs across the screen, as on the phone.
 
