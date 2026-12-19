@@ -20,6 +20,7 @@ public class PreviewActivity extends Activity {
                 if (i < 0) continue;
                 String k = kv.substring(0, i), v = kv.substring(i + 1);
                 if (k.equals("night_test")) { if (v.isEmpty()) e.remove(k); else e.putBoolean(k, Boolean.parseBoolean(v)); }
+                else if (k.equals("icons_test")) { if (v.isEmpty()) e.remove(k); else e.putBoolean(k, true); }
                 else if (v.isEmpty() && k.endsWith("_test")) e.remove(k);
                 else e.putString(k, v);
             }

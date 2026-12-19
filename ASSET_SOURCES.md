@@ -10,7 +10,7 @@ The Arabic Smith–Van Dyck (1865) and English King James Version (1769), both p
 Open-Meteo (forecast and city search), BigDataCloud (place names), ipwho.is (last-resort location), Nager.Date (public holidays).
 
 ## Icons and fonts
-Weather icons: Meteocons by Bas Milius (MIT, `wx/LICENSE-meteocons.txt`). Fonts: Playfair Display and Source Sans 3 (SIL Open Font License, in `fonts/`). Flags: drawn for the app.
+Weather icons: VELTHON's own, drawn in code (`WxIcon.java`). Fonts: Google Sans, Noto Naskh Arabic and Sofia Sans Extra Condensed (SIL Open Font License, in `fonts/`), the same as Velthon Launcher. Music: Paz y Espacio (`music/`), as in 1.71.
 
 ## Original branding and audio
 `velthon_original.b64` is the original Velthon mark. `scripts/prepare_media.py` synthesizes the original ambient music.

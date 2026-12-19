@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(30), dp(30));
         lp.rightMargin = 14;
         titleRow.addView(logo, lp);
-        TextView title = text("✝  TV BIBLE SCREENSAVER v2.3   |   آيات الكتاب المقدس", 26, GOLD);
+        TextView title = text("✝  TV BIBLE SCREENSAVER v2.4   |   آيات الكتاب المقدس", 26, GOLD);
         title.setTypeface(null, Typeface.BOLD);
         titleRow.addView(title);
         panel.addView(titleRow);
@@ -201,7 +201,7 @@ public class MainActivity extends Activity {
         action("▶   Preview the screensaver", () -> startActivity(new Intent(this, PreviewActivity.class)));
         if (!mine) action("★   Make it my screensaver (one time, no computer needed)", this::makeMine);
         action("⚙   Open TV screensaver selection", this::openTvSettings);
-        TextView help = text("On the screen: ◀ ▶ verses · OK menu · hold OK for the remote guide · hold ▲ language · hold ▼ save (both ask first).\n"
+        TextView help = text("On the screen: ◀ ▶ verses · ▼ mood · OK menu · hold OK for the remote guide · hold ▲ language · hold ▼ save (both ask first).\n"
                 + "Android TV: Settings → Device Preferences → Screen saver. Some Google TV and Fire TV models block third-party screensavers.", 13, SUB);
         help.setPadding(6, 10, 0, 4);
         panel.addView(help);
@@ -218,7 +218,7 @@ public class MainActivity extends Activity {
         mp.rightMargin = dp(12);
         foot.addView(mark, mp);
         TextView sign = text("© " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + " VELTHON Design & Development. All rights reserved.\n"
-                + "Bible texts: SVD (1865) and KJV (1769), public domain  •  Weather: Open-Meteo  •  Holidays: Nager.Date  •  Icons: Meteocons (MIT)", 12, GOLD);
+                + "Bible texts: SVD (1865) and KJV (1769), public domain  •  Weather: Open-Meteo  •  Holidays: Nager.Date", 12, GOLD);
         foot.addView(sign);
         panel.addView(foot);
     }

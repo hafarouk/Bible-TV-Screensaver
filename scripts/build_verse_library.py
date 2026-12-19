@@ -30,6 +30,17 @@ def whole(en,ar):
  if re.match(r'(And|Then|Now|So|But when|And when|Wherefore|Therefore|After|When|Also|Moreover|Furthermore)\b',en): return False
  # a screensaver verse should lift the heart: about God, love, peace, hope... and not about enemies, curses or a story's details
  return bool(GOOD.search(en)) and not BAD.search(en)
+# every verse gets the feeling it speaks to, so its words take that mood's colour (the hand-picked 72 keep theirs)
+FEEL=[('angry',r'\b(anger|angry|wrath|forgiv\w*|patien\w*|longsuffering|slow to|soft answer|meek\w*|gentle\w*|peacemakers?|strife|bear with|revenge|avenge)\b'),
+ ('sad',r'\b(comfort\w*|tears?|weep\w*|mourn\w*|broken\w*|sorrow\w*|heal\w*|wipe|cast down|heavy|afflict\w*|grie\w+|distress\w*)\b'),
+ ('lonely',r'\b(with thee|with you|with me|forsake\w*|leave thee|alone|nigh|abide\w*|friends?|never leave|beside|dwell\w* in)\b'),
+ ('anxious',r'\b(fear\w*|afraid|peace\w*|trust\w*|careful|anxious|rest|refuge|fortress|shield|strength|keep\w*|safe\w*|deliver\w*|help\w*|hope)\b'),
+ ('happy',r'\b(joy\w*|rejoic\w*|glad\w*|merry|delight\w*|happy|laugh\w*|blessed|good|light|life|faith\w*)\b'),
+ ('thankful',r'\b(thank\w*|prais\w*|glor\w+|bless\w*|magnif\w*|sing\w*|exalt\w*|worship\w*|great\w*|merc\w+|grace|love\w*|kind\w*)\b')]
+def feeling(en):
+ for k,r in FEEL:
+  if re.search(r,en,re.I): return k
+ return ""
 GOOD=re.compile(r'\b(God|Lord|LORD|love\w*|peace|joy\w*|faith\w*|hope|grace|merc\w+|prais\w+|bless\w*|light|heart|soul|strength|trust\w*|salvation|rejoic\w+|comfort\w*|thank\w*|good\w*|shepherd|rest|refuge|truth|life|Father|spirit|Spirit|help|kind\w*)\b')
 BAD=re.compile(r'\b(wicked\w*|evil\w*|enem\w+|destroy\w*|destruction|slay|slain|slew|wrath|curse\w*|abomination\w*|harlot\w*|whore\w*|fool\w*|churl\w*|hate\w*|hatred|vengeance|kill\w*|die|died|dead|death|perish\w*|adversar\w*|blood\w*|sword\w*|ungodly|transgressor\w*|scorner\w*|sluggard|devour\w*|burn\w*|fire|smite|smote|vomit|iniquit\w*|woe|severity|cut off|cast us off|armies|requite|none to|lie|ashes|deceived|spoil|oxen|ox|horse|unclean|answered|said unto|saith unto him|disciples|Pharisees|Jews|Jerusalem|Israel|Judah|Babylon|Egypt|Assyria\w*|daughter of|silver|gold|rooted up|sacrifice\w*|thundereth|melteth|fatherless|Moab\\w*|Edom|Zion|concerning|Ephraim|Jacob|tribes?|nations|heathen|kings?)\b',re.I)
 def main():
@@ -42,6 +53,9 @@ def main():
    if en and (ref in mood_of or (28<=len(ar)<=240 and 22<=len(en)<=250 and whole(en,ar))):
     v={"ar":ar.strip(),"en":en.strip(),"ref":ref}
     if ref in mood_of: v["mood"]=mood_of[ref]
+    else:
+     m=feeling(v["en"])
+     if m: v["mood"]=m
     result.append(v)
  if len(result)<300:raise RuntimeError("Not enough distinct verified verses: "+str(len(result)))
  got={v["ref"] for v in result if "mood" in v}

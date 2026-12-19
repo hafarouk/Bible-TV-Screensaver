@@ -81,7 +81,7 @@ public class WindowView extends View {
 
     // remote
     private int overlay;                              // 0 none, 1 menu, 2 confirm, 3 guide
-    private static final int MENU = 1, CONFIRM = 2, GUIDE = 3;
+    private static final int MENU = 1, CONFIRM = 2, GUIDE = 3, PICK = 4;
     private int menuRow, moodPick, langPick;
     private String confirmKind = "";
     private long overlayAt, toastAt = -1, okDownAt = -1, upDownAt = -1, downDownAt = -1;
@@ -237,6 +237,7 @@ public class WindowView extends View {
         drawVerse(c, now);
         drawBar(c);
         drawMoodBar(c);
+        if (overlay == PICK) drawPickHint(c);
         if (overlay == MENU) drawMenu(c);
         else if (overlay == CONFIRM) drawConfirm(c);
         else if (overlay == GUIDE) drawGuide(c);
@@ -264,8 +265,9 @@ public class WindowView extends View {
         Verses.Verse v;
     }
 
-    private int verseColor() {
+    private int verseColor(Verses.Verse v) {
         int m = Verses.moodIndex(mood());
+        if (m < 0 && !"saved".equals(mood()) && v != null) m = Verses.moodIndex(v.mood);   // All: the verse's own feeling
         if (m < 0) return CREAM;
         int k = Verses.MOOD_COLOR[m];
         return Color.rgb((int) (Color.red(k) * .55f + 255 * .45f), (int) (Color.green(k) * .55f + 255 * .45f), (int) (Color.blue(k) * .55f + 255 * .45f));
@@ -282,8 +284,8 @@ public class WindowView extends View {
     private Block build(Verses.Verse v) {
         String l = lang();
         boolean en = !l.equals("ar"), ar = !l.equals("en");
-        int col = verseColor();
-        float room = H * .5f;                       // between the bar and the sill
+        int col = verseColor(v);
+        float room = 600;                           // between the Coptic line and the mood bar
         float scale = 1f;
         Block b = new Block();
         b.v = v;
@@ -299,7 +301,7 @@ public class WindowView extends View {
             if (b.en != null && b.ar != null) h += 46;
             if (b.ar != null) h += b.ar.getHeight() + 14 + b.arRef.getHeight();
             if ((h <= room && !tooMany) || tries == 13) {
-                float y = 200 + (room + 140 - h) / 2;
+                float y = 262 + (room - h) / 2;
                 b.top = y;
                 if (b.en != null) { b.y[0] = y; y += b.en.getHeight() + 14; b.y[1] = y; y += b.enRef.getHeight() + 46; }
                 if (b.ar != null) { b.y[2] = y; y += b.ar.getHeight() + 14; b.y[3] = y; y += b.arRef.getHeight(); }
@@ -465,12 +467,61 @@ public class WindowView extends View {
         c.drawBitmap(bar, 40, 20, bmp);
         // one gold line: under the clock, cutting its digits, and on all the way across to the other side
         float lx = 40 + lineX, ly = 20 + lineY;
-        if (goldLine == null) goldLine = new LinearGradient(lx, 0, W - 30, 0, new int[] {0xFFF2B640, 0xFFF2B640, 0x00F2B640}, new float[] {0, .9f, 1}, Shader.TileMode.CLAMP);
+        // it grows out of nothing before the clock and fades back to nothing at the far side
+        if (goldLine == null) goldLine = new LinearGradient(lx - 60, 0, W - 30, 0, new int[] {0x00F2B640, 0xFFF2B640, 0xFFF2B640, 0x00F2B640}, new float[] {0, .1f, .82f, 1}, Shader.TileMode.CLAMP);
         paint.setColor(0xFF000000);
         paint.setShader(goldLine);
-        c.drawRoundRect(new RectF(lx - 2, ly - 2.25f, W - 30, ly + 2.25f), 2.25f, 2.25f, paint);
+        c.drawRoundRect(new RectF(lx - 60, ly - 2.25f, W - 30, ly + 2.25f), 2.25f, 2.25f, paint);
         paint.setShader(null);
         drawQr(c);
+        drawCoptic(c);
+        if (prefs.getBoolean("icons_test", false)) iconSheet(c);
+    }
+
+    /** The Coptic date with today's feast or fast, always in Arabic, centred just under the gold line. */
+    private void drawCoptic(Canvas c) {
+        String cal = prefs.getString("church", "orthodox");
+        if (cal.equals("off")) return;
+        Context ctx = getContext();
+        Calendar today = Calendar.getInstance();
+        String date = arDigits(cal.equals("orthodox") ? Church.copticDate(today, true)
+                : new SimpleDateFormat("d MMMM", new Locale("ar")).format(today.getTime()));
+        Church.Feast f = Church.today(ctx);
+        String[] season = Church.season(ctx);
+        Church.Feast monthly = Church.monthly(ctx);
+        String what = f != null ? f.in("ar") : season != null ? season[1] : monthly != null ? monthly.in("ar") : "";
+        float ds = 30, ws = 28, gap = 26, badge = 34;
+        float dw = measure(date, arabicBold, ds), ww = what.isEmpty() ? 0 : measure(what, arabic, ws);
+        float total = badge + 14 + dw + (ww > 0 ? gap + ww : 0);
+        float right = W / 2 + total / 2, y = 226;
+        // right to left: the cross, the date in gold, a dot, then the feast
+        float bx = right - badge / 2, by = y - 11;
+        paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(2.6f); paint.setColor(GOLD);
+        c.drawCircle(bx, by, badge / 2 - 1, paint);
+        paint.setStrokeWidth(3.4f);
+        c.drawLine(bx, by - 10, bx, by + 11, paint);
+        c.drawLine(bx - 7.5f, by - 3, bx + 7.5f, by - 3, paint);
+        paint.setStyle(Paint.Style.FILL);
+        float dx = right - badge - 14 - dw;
+        text(c, date, dx, y, arabicBold, ds, GOLD, 0);
+        if (ww > 0) {
+            paint.setColor(0xB3FAF6EC);
+            c.drawCircle(dx - gap / 2, y - 10, 3, paint);
+            text(c, what, dx - gap - ww, y, arabic, ws, CREAM, 0);
+        }
+    }
+
+    /** For checking the icon designs on the test TV. */
+    private void iconSheet(Canvas c) {
+        String[] n = {"clear-day", "clear-night", "partly-cloudy-day", "partly-cloudy-night", "overcast", "fog-day", "drizzle", "rain",
+                "sleet", "snow", "partly-cloudy-day-rain", "partly-cloudy-night-snow", "thunderstorms-day-rain"};
+        paint.setColor(0xE0101828);
+        c.drawRoundRect(new RectF(120, 300, 1800, 760), 30, 30, paint);
+        for (int i = 0; i < n.length; i++) {
+            float x = 160 + (i % 7) * 236, y = 330 + (i / 7) * 220;
+            c.drawBitmap(WxIcon.get(n[i], 140), x + 30, y, bmp);
+            text(c, n[i], x, y + 175, sans, 18, SOFT, 220);
+        }
     }
     private Shader topShade, goldLine;
 
@@ -541,7 +592,7 @@ public class WindowView extends View {
                 if (f.length < 4) continue;
                 int hr = Integer.parseInt(f[0]);
                 float x = 912 + i * 86;
-                Bitmap ic = icon("wx/" + Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])) + ".png");
+                Bitmap ic = WxIcon.get(Info.icon(Integer.parseInt(f[2]), "0".equals(f[3])), 104);
                 if (ic != null) c.drawBitmap(ic, null, new RectF(x - 26, 46, x + 26, 98), bmp);
                 String hs = h24 ? String.format(Locale.ROOT, "%02d:00", hr) : (hr % 12 == 0 ? 12 : hr % 12) + (ar ? (hr < 12 ? " ص" : " م") : (hr < 12 ? " AM" : " PM"));
                 // each hour as a little card: the icon, the hour, the temperature below it
@@ -553,40 +604,15 @@ public class WindowView extends View {
             }
         }
         divider(c, 1140);
-        // the church: Coptic date and today's feast or season
-        String cal = prefs.getString("church", "orthodox");
-        float y1 = 62, y2 = 116;
-        if (!cal.equals("off")) {
-            float bx = 1240, by = 46;
-            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3); paint.setColor(GOLD);
-            c.drawCircle(bx, by, 20, paint);
-            paint.setStrokeWidth(4);
-            c.drawLine(bx, by - 12, bx, by + 13, paint);
-            c.drawLine(bx - 9, by - 3, bx + 9, by - 3, paint);
-            paint.setStyle(Paint.Style.FILL);
-            Calendar today = Calendar.getInstance();
-            String date = cal.equals("orthodox") ? Church.copticDate(today, ar) : new SimpleDateFormat(ar ? "d MMMM" : "MMMM d", ar ? new Locale("ar") : Locale.ENGLISH).format(today.getTime());
-            if (ar) date = arDigits(date);
-            text(c, date, 1274, y1, ar ? arabicBold : sansBold, 28, GOLD, 0);
-            Church.Feast f = Church.today(ctx);
-            String[] season = Church.season(ctx);
-            Church.Feast monthly = Church.monthly(ctx);
-            String what = f != null ? f.in(ar ? "ar" : "en") : season != null ? (ar ? season[1] : season[0]) : monthly != null ? monthly.in(ar ? "ar" : "en") : "";
-            float dw = measure(date, ar ? arabicBold : sansBold, 28);
-            text(c, what, 1274 + dw + 14, y1, ar ? arabic : sans, 26, CREAM, 1580 - 1274 - dw - 16);
-        }
-        // the country's public holiday
+        // the country's next public holiday: its name, then the flag and the day
         String hol = ip.getString(ar ? "hol_local" : "hol_name", "");
         if (!hol.isEmpty()) {
             float x = 1222;
-            if (!cc.isEmpty()) flag(c, cc, x, y2 - 22);
-            float nx = x + (cc.isEmpty() ? 0 : 52);
             boolean today = ip.getBoolean("hol_today", false);
-            String when = today ? (ar ? "اليوم" : "today") : holidayDate(ip.getString("hol_date", ""), ar);
-            float ww = measure(when, sans, 27);
-            text(c, hol, nx, y2, sansBold, 31, today ? GOLD : CREAM, 1580 - nx - ww - 14);
-            float hw = Math.min(measure(hol, sansBold, 31), 1580 - nx - ww - 14);
-            text(c, when, nx + hw + 14, y2, sans, 27, SOFT, 0);
+            text(c, hol, x, 70, ar ? arabicBold : sansBold, 30, today ? GOLD : CREAM, 1590 - x);
+            if (!cc.isEmpty()) flag(c, cc, x, 94);
+            String when = today ? (ar ? "عطلة رسمية اليوم" : "Public holiday today") : (ar ? "عطلة رسمية · " : "Public holiday · ") + holidayDate(ip.getString("hol_date", ""), ar);
+            text(c, when, x + (cc.isEmpty() ? 0 : 52), 116, ar ? arabic : sans, 25, SOFT, 1590 - x - 52);
         }
         divider(c, 1612);
         // read it in the Bible
@@ -660,7 +686,7 @@ public class WindowView extends View {
             Rect tb = new Rect(); sideP.getTextBounds(tmp, 0, tmp.length(), tb);
             float ty = db.top;
             c.drawText(tmp, sideX + (pw - sideP.measureText(tmp)) / 2f, ty - tb.top, sideP);
-            Bitmap ic = icon("wx/" + Info.icon(ip.getInt("wx_code", 0), Info.night(ctx)) + ".png");
+            Bitmap ic = WxIcon.get(Info.icon(ip.getInt("wx_code", 0), Info.night(ctx)), 96);
             if (ic != null) {
                 float ih = Math.min(pw * .55f, clockH * .17f), iy = ty + tb.height() + clockH * .06f;
                 c.drawBitmap(ic, null, new RectF(sideX + (pw - ih) / 2f, iy, sideX + (pw + ih) / 2f, iy + ih), bmp);
@@ -698,9 +724,11 @@ public class WindowView extends View {
     private String moodOfChip(int i) { return i == 0 ? "" : i == 7 ? "saved" : Verses.MOOD_ID[i - 1]; }
 
     private void drawMoodBar(Canvas c) {
-        boolean picking = overlay == MENU && menuRow == 0;
-        int n = overlay == MENU ? chips() : 7;
-        int sel = overlay == MENU ? moodPick : chipOf(mood());
+        boolean picking = (overlay == MENU && menuRow == 0) || overlay == PICK;
+        int n = overlay == MENU || overlay == PICK ? chips() : 7;
+        int sel = overlay == MENU || overlay == PICK ? moodPick : chipOf(mood());
+        // with All, the chip of this verse's own feeling gets a fine line in its colour
+        int own = sel == 0 && verse != null ? Verses.moodIndex(verse.mood) + 1 : 0;
         float cw = 196, x0 = W / 2 - n * cw / 2, y = 952;
         paint.setColor(0xB0141418);
         c.drawRoundRect(new RectF(x0 - 24, y - 16, x0 + n * cw + 24, y + 82), 48, 48, paint);
@@ -718,6 +746,10 @@ public class WindowView extends View {
                     paint.setStyle(Paint.Style.FILL);
                 }
             }
+            if (!on && own == i && !picking) {
+                paint.setColor(col);
+                c.drawRoundRect(new RectF(x + 12, y + 66, x + cw - 30, y + 71), 2.5f, 2.5f, paint);
+            }
             // the little cross badge in the mood colour
             paint.setColor(on ? 0x40FFFFFF : col);
             c.drawRoundRect(new RectF(x + 12, y + 18, x + 46, y + 52), 8, 8, paint);
@@ -730,6 +762,14 @@ public class WindowView extends View {
             text(c, en, x + 56, y + 32, sansBold, 30, tc, cw - 72);
             text(c, ar, x + 56, y + 64, arabic, 24, tc, cw - 72);
         }
+    }
+
+    private void drawPickHint(Canvas c) {
+        String h = "◀ ▶ choose a mood     OK  select     ↩  cancel";
+        float w = measure(h, sansBold, 26) + 60;
+        paint.setColor(0xD0141418);
+        c.drawRoundRect(new RectF(W / 2 - w / 2, 872, W / 2 + w / 2, 926), 27, 27, paint);
+        text(c, h, W / 2 - w / 2 + 30, 909, sansBold, 26, CREAM, 0);
     }
 
     // ------------------------------------------------------------------ menu, confirm, guide, toast
@@ -824,18 +864,18 @@ public class WindowView extends View {
             float w = measure(a[0], Typeface.DEFAULT, 24);
             text(c, a[0], px + Float.parseFloat(a[1]) - w / 2, py + Float.parseFloat(a[2]) + 9, Typeface.DEFAULT, 24, 0xFFF0F0F5, 0);
         }
-        String[][] rows = {{"◀  ▶", "Previous / next verse"}, {"OK", "Open the menu: mood, language, save"}, {"▲ hold", "Change verse language — asks first"},
+        String[][] rows = {{"◀  ▶", "Previous / next verse"}, {"OK", "Open the menu: mood, language, save"}, {"▼", "Choose a mood on the bar below"}, {"▲ hold", "Change verse language — asks first"},
                 {"▼ hold", "Save this verse — asks first"}, {"↩ Back", "Close a menu or cancel"}, {"Long OK", "This guide, any time"}};
-        float y = r.top + 170;
+        float y = r.top + 150;
         for (String[] row : rows) {
             paint.setColor(0xFF3C4050);
             c.drawRoundRect(new RectF(r.left + 380, y - 6, r.left + 560, y + 50), 26, 26, paint);
             float w = measure(row[0], sansBold, 26);
             text(c, row[0], r.left + 470 - w / 2, y + 31, sansBold, 26, GOLD, 0);
             text(c, row[1], r.left + 590, y + 34, sans, 36, 0xFFEBEBF0, 0);
-            y += 88;
+            y += 78;
         }
-        text(c, "A short press of ▲ or ▼ does nothing, so the remote can rest in your hand.", r.left + 380, r.bottom - 50, sans, 28, 0xFFB4B8C6, 0);
+        text(c, "Holding ▲ or ▼ always asks first, so nothing changes by accident. Number keys 0–6 pick a mood.", r.left + 380, r.bottom - 50, sans, 28, 0xFFB4B8C6, 0);
     }
 
     private void say(String s) { toast = s; toastAt = SystemClock.uptimeMillis(); invalidate(); }
@@ -894,6 +934,10 @@ public class WindowView extends View {
             if (down && e.getRepeatCount() == 0) toggleMute();
             return true;
         }
+        if (k >= KeyEvent.KEYCODE_0 && k <= KeyEvent.KEYCODE_6 && overlay == 0) {
+            if (up) { String m = moodOfChip(k - KeyEvent.KEYCODE_0); if (!m.equals(mood())) setMood(m); }
+            return true;
+        }
         if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE) {
             if (!up) return true;
             if (overlay != 0) close(); else if (exit != null) exit.run();
@@ -902,13 +946,14 @@ public class WindowView extends View {
         if (ok) {
             if (down) {
                 if (e.getRepeatCount() == 0) { okDownAt = now; okLongDone = false; }
-                else if (!okLongDone && (e.isLongPress() || now - okDownAt > 650)) { okLongDone = true; open(GUIDE); }
+                else if (!okLongDone && e.getEventTime() - e.getDownTime() > 650) { okLongDone = true; open(GUIDE); }
                 return true;
             }
             if (up) {
                 if (okLongDone) return true;
                 if (overlay == 0) openMenu();
                 else if (overlay == GUIDE) close();
+                else if (overlay == PICK) { close(); if (!moodOfChip(moodPick).equals(mood())) setMood(moodOfChip(moodPick)); }
                 else if (overlay == CONFIRM) {
                     if (confirmKind.equals("lang")) setLang(LANG_ID[langPick]); else saveVerse();
                     close();
@@ -930,13 +975,18 @@ public class WindowView extends View {
                 if (down) { menuRow = isUp ? Math.max(0, menuRow - 1) : Math.min(3, menuRow + 1); open(MENU); }
                 return true;
             }
+            if (overlay == PICK) { if (up && isUp) close(); return true; }
             if (overlay != 0) return true;
-            // only a held press acts, and then it asks first
+            // a held press asks first (▲ language, ▼ save); a short ▼ opens the mood bar to choose a mood
+            long held = e.getEventTime() - e.getDownTime();
             if (down) {
                 if (e.getRepeatCount() == 0) {
-                    if (isUp) { upDownAt = now; upLongDone = false; } else { downDownAt = now; downLongDone = false; }
-                } else if (isUp && !upLongDone && (e.isLongPress() || now - upDownAt > 700)) { upLongDone = true; ask("lang"); }
-                else if (!isUp && !downLongDone && (e.isLongPress() || now - downDownAt > 700)) { downLongDone = true; ask("save"); }
+                    if (isUp) upLongDone = false; else downLongDone = false;
+                } else if (isUp && !upLongDone && held > 700) { upLongDone = true; ask("lang"); }
+                else if (!isUp && !downLongDone && held > 700) { downLongDone = true; ask("save"); }
+            } else if (up && !isUp && !downLongDone && held < 700) {
+                moodPick = Math.min(chipOf(mood()), chips() - 1);
+                open(PICK);
             }
             return true;
         }
@@ -945,7 +995,8 @@ public class WindowView extends View {
             if (!down) return true;
             boolean right = k == KeyEvent.KEYCODE_DPAD_RIGHT || k == KeyEvent.KEYCODE_MEDIA_NEXT || k == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
             int d = right ? 1 : -1;
-            if (overlay == MENU) {
+            if (overlay == PICK) { moodPick = (moodPick + d + chips()) % chips(); open(PICK); }
+            else if (overlay == MENU) {
                 if (menuRow == 0) moodPick = (moodPick + d + chips()) % chips();
                 else if (menuRow == 1) langPick = (langPick + d + 3) % 3;
                 open(MENU);
