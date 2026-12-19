@@ -270,7 +270,7 @@ public class WindowView extends View {
         if (m < 0 && !"saved".equals(mood()) && v != null) m = Verses.moodIndex(v.mood);   // All: the verse's own feeling
         if (m < 0) return CREAM;
         int k = Verses.MOOD_COLOR[m];
-        return Color.rgb((int) (Color.red(k) * .55f + 255 * .45f), (int) (Color.green(k) * .55f + 255 * .45f), (int) (Color.blue(k) * .55f + 255 * .45f));
+        return Color.rgb((int) (Color.red(k) * .65f + 255 * .35f), (int) (Color.green(k) * .65f + 255 * .35f), (int) (Color.blue(k) * .65f + 255 * .35f));
     }
 
     private StaticLayout layout(String s, Typeface f, float size, int color, float width, float spacing) {
@@ -728,7 +728,7 @@ public class WindowView extends View {
         int n = overlay == MENU || overlay == PICK ? chips() : 7;
         int sel = overlay == MENU || overlay == PICK ? moodPick : chipOf(mood());
         // with All, the chip of this verse's own feeling gets a fine line in its colour
-        int own = sel == 0 && verse != null ? Verses.moodIndex(verse.mood) + 1 : 0;
+        int own = sel == 0 && verse != null ? Verses.moodIndex(verse.mood) + 1 : -1;
         float cw = 196, x0 = W / 2 - n * cw / 2, y = 952;
         paint.setColor(0xB0141418);
         c.drawRoundRect(new RectF(x0 - 24, y - 16, x0 + n * cw + 24, y + 82), 48, 48, paint);
@@ -746,7 +746,7 @@ public class WindowView extends View {
                     paint.setStyle(Paint.Style.FILL);
                 }
             }
-            if (!on && own == i && !picking) {
+            if (!on && own == i && own > 0 && !picking) {
                 paint.setColor(col);
                 c.drawRoundRect(new RectF(x + 12, y + 66, x + cw - 30, y + 71), 2.5f, 2.5f, paint);
             }
