@@ -573,7 +573,7 @@ public class WindowView extends View {
             Church.Feast monthly = Church.monthly(ctx);
             String what = f != null ? f.in(ar ? "ar" : "en") : season != null ? (ar ? season[1] : season[0]) : monthly != null ? monthly.in(ar ? "ar" : "en") : "";
             float dw = measure(date, ar ? arabicBold : sansBold, 28);
-            text(c, what, 1274 + dw + 14, y1, ar ? arabic : sans, 26, CREAM, 1600 - 1274 - dw - 16);
+            text(c, what, 1274 + dw + 14, y1, ar ? arabic : sans, 26, CREAM, 1580 - 1274 - dw - 16);
         }
         // the country's public holiday
         String hol = ip.getString(ar ? "hol_local" : "hol_name", "");
@@ -584,8 +584,8 @@ public class WindowView extends View {
             boolean today = ip.getBoolean("hol_today", false);
             String when = today ? (ar ? "اليوم" : "today") : holidayDate(ip.getString("hol_date", ""), ar);
             float ww = measure(when, sans, 27);
-            text(c, hol, nx, y2, sansBold, 31, today ? GOLD : CREAM, 1600 - nx - ww - 14);
-            float hw = Math.min(measure(hol, sansBold, 31), 1600 - nx - ww - 14);
+            text(c, hol, nx, y2, sansBold, 31, today ? GOLD : CREAM, 1580 - nx - ww - 14);
+            float hw = Math.min(measure(hol, sansBold, 31), 1580 - nx - ww - 14);
             text(c, when, nx + hw + 14, y2, sans, 27, SOFT, 0);
         }
         divider(c, 1612);
