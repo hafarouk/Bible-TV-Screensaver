@@ -30,6 +30,7 @@ jobs:
       - name: Keep the unsigned release on the apk-out branch
         run: |
           mkdir out && cp app/build/outputs/apk/release/app-release-unsigned.apk out/tv-unsigned.apk
+          cp app/src/main/assets/synaxarium_ar.json out/ 2>/dev/null || true
           cd out && git init -q -b apk-out && git add -A
           git -c user.name=ci -c user.email=ci@velthon commit -qm "apks ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-out

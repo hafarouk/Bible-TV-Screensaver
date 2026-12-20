@@ -22,7 +22,34 @@ def clean(s):
     s = re.sub(r"<[^>]+>", " ", s)
     return re.sub(r"\s+", " ", html.unescape(s)).strip()
 
+def names_on_day(url, debug=False):
+    """The commemorations of one day, from its page: the links to each saint's own page, else the numbered lines."""
+    page = get(url)
+    stem = url.rsplit("/", 1)[-1][:-5]          # e.g. 10-Keyahk
+    found = []
+    for href, text in re.findall(r'href="([^"]*?)"[^>]*>(.*?)</a>', page, re.S | re.I):
+        f = href.rsplit("/", 1)[-1]
+        if f.startswith(stem) and f != stem + ".html" and f.endswith(".html"):
+            t = clean(text)
+            if re.search(r"[\u0600-\u06FF]", t) and 6 < len(t) < 160 and t not in found: found.append(t)
+    if not found:
+        body = clean(re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", page))
+        for m in re.finditer(r"(?:^|\s)(\d{1,2})\s*[-–.]\s*([\u0600-\u06FF][^0-9]{6,140}?)(?=\s+\d{1,2}\s*[-–.]\s|\s{2}|$)", body):
+            t = m.group(2).strip(" .،")
+            if t not in found: found.append(t)
+            if len(found) >= 6: break
+    if debug:
+        print("DEBUG", url, "found:", found[:6])
+        print("DEBUG body:", clean(page)[:1500])
+    return found[:6]
+
 def main():
+    if os.path.exists(OUT) and not os.environ.get("SYNAX_FORCE"):
+        try:
+            old = json.load(open(OUT, encoding="utf-8"))
+            if sum(1 for v in old.values() if v.get("names")) > 200:
+                print("Synaxarium index already in the repo:", len(old), "days"); return
+        except Exception: pass
     try:
         root = get(BASE)
     except Exception as e:
@@ -59,6 +86,13 @@ def main():
                 part = part.strip(" -–.")
                 if part and re.search(r"[\u0600-\u06FF]", part) and part not in e["names"]: e["names"].append(part)
     print("days found:", len(out))
+    # the names of each day's saints, from the day's own page
+    for i, (key, e) in enumerate(sorted(out.items())):
+        if e["names"]: continue
+        try:
+            e["names"] = names_on_day(e["url"], debug=(key == "4-10"))
+        except Exception as ex:
+            if i < 3: print("day page failed", key, ex)
     if len(out) < 300:
         print("Too few days found (%d), keeping the old file" % len(out)); return
     with open(OUT, "w", encoding="utf-8") as f:
