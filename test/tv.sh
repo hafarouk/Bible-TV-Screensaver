@@ -9,20 +9,20 @@ shot() { adb exec-out screencap -p > $R/$1.png; }
 key() { adb shell input keyevent $1; }
 adb shell am start -W -n $P/.MainActivity; sleep 12; shot 00_settings
 adb shell am start -W -n $P/.PreviewActivity; sleep 25; shot 01_scene
-key 22; sleep 0.9; shot 02_dots_early; sleep 0.9; shot 03_dots_mid; sleep 3; shot 04_next_verse
-key 20; sleep 1.5; shot 04b_mood_picker
-key 22; key 22; key 22; sleep 1; shot 04c_mood_picker_moved
-key 23; sleep 5; shot 04d_mood_angry
-key 20; sleep 1; key 21; key 21; key 21; key 23; sleep 5; shot 04e_back_to_all
-key 23; sleep 2; shot 05_menu
-key 22; key 22; key 22; key 22; sleep 1; shot 06_menu_mood
-key 23; sleep 5; shot 07_mood_anxious
-adb shell input keyevent --longpress 23; sleep 2; shot 08_guide
-key 4; sleep 1
-adb shell input keyevent --longpress 19; sleep 2; shot 09_confirm_language
-key 4; sleep 1
-adb shell input keyevent --longpress 20; sleep 2; shot 10_confirm_save
-key 23; sleep 1; shot 11_saved
+key 22; sleep 1.5; shot 02_ring_on_verse
+key 22; sleep 0.9; shot 03_dots_mid; sleep 3
+key 19; sleep 1; shot 04_ring_coptic
+key 23; sleep 2; shot 05_coptic_story
+key 4; sleep 1; key 19; sleep 1; shot 06_ring_weather
+key 23; sleep 2; shot 07_weather_panel
+key 4; sleep 1; key 21; key 23; sleep 2; shot 08_clock_panel
+key 4; sleep 1; key 22; key 22; key 23; sleep 2; shot 09_forecast_panel
+key 4; sleep 1; key 22; key 23; sleep 2; shot 10_holidays_panel
+key 4; sleep 1; key 22; key 23; sleep 2; shot 11_qr_panel
+key 4; sleep 1; key 20; key 20; key 23; sleep 2; shot 11b_verse_panel
+key 4; sleep 1; key 20; sleep 1; key 22; key 22; key 22; sleep 1; shot 11c_mood_choose
+key 23; sleep 5; shot 11d_mood_angry
+adb shell input keyevent --longpress 23; sleep 2; shot 11e_guide
 key 4; sleep 2
 # each kind of weather behind the window, night and day, the view off, Arabic
 look() { adb shell am start -S -W -n $P/.PreviewActivity --es set "$2"; sleep ${3:-9}; shot $1; }

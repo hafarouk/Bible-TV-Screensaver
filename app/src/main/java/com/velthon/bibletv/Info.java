@@ -234,9 +234,16 @@ final class Info {
             fc.append(Integer.parseInt(ht.getString(i).substring(11, 13))).append(',').append(Math.round(tt.getDouble(i)))
                     .append(',').append(cd.getInt(i)).append(',').append(dy.getInt(i));
         }
+        StringBuilder fc12 = new StringBuilder();          // every hour of the next 12, for the forecast panel
+        for (int k = 1; k <= 12 && at + k < ht.length(); k++) {
+            int i = at + k;
+            if (fc12.length() > 0) fc12.append(';');
+            fc12.append(Integer.parseInt(ht.getString(i).substring(11, 13))).append(',').append(Math.round(tt.getDouble(i)))
+                    .append(',').append(cd.getInt(i)).append(',').append(dy.getInt(i));
+        }
         JSONObject d = j.getJSONObject("daily");
         ip.edit().putInt("wx_temp", (int) Math.round(cur.getDouble("temperature_2m"))).putInt("wx_code", cur.getInt("weather_code"))
-                .putBoolean("wx_f", f).putString("wx_fc", fc.toString())
+                .putBoolean("wx_f", f).putString("wx_fc", fc.toString()).putString("wx_fc12", fc12.toString())
                 .putInt("utc_off", j.optInt("utc_offset_seconds", 0))
                 .putInt("sunrise", minutes(d.getJSONArray("sunrise").getString(0)))
                 .putInt("sunset", minutes(d.getJSONArray("sunset").getString(0)))
@@ -309,14 +316,23 @@ final class Info {
         if (cc.isEmpty() || !supported(c, cc)) { e.remove("hol_name").apply(); return; }
         JSONArray a = new JSONArray(get("https://date.nager.at/api/v3/NextPublicHolidays/" + cc));
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new java.util.Date());
-        for (int i = 0; i < a.length(); i++) {
+        StringBuilder list = new StringBuilder();          // the next six, for the holidays panel: date|name|local name
+        boolean first = true;
+        int n = 0;
+        for (int i = 0; i < a.length() && n < 6; i++) {
             JSONObject o = a.getJSONObject(i);
             if (o.optJSONArray("counties") != null && !o.optBoolean("global", true)) continue;   // only nationwide ones
-            e.putString("hol_name", o.optString("name")).putString("hol_local", o.optString("localName"))
-                    .putString("hol_date", o.optString("date")).putBoolean("hol_today", today.equals(o.optString("date"))).apply();
-            return;
+            if (first) {
+                e.putString("hol_name", o.optString("name")).putString("hol_local", o.optString("localName"))
+                        .putString("hol_date", o.optString("date")).putBoolean("hol_today", today.equals(o.optString("date")));
+                first = false;
+            }
+            if (list.length() > 0) list.append('\n');
+            list.append(o.optString("date")).append('|').append(o.optString("name").replace('|', ' ')).append('|').append(o.optString("localName").replace('|', ' '));
+            n++;
         }
-        e.remove("hol_name").apply();
+        if (first) e.remove("hol_name");
+        e.putString("hol_list", list.toString()).apply();
     }
     private static boolean supported(Context c, String cc) {
         try (InputStream in = c.getAssets().open("holiday_countries.json")) {

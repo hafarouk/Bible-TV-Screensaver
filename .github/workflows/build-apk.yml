@@ -21,6 +21,8 @@ jobs:
         with: { gradle-version: '8.9' }
       - name: Bundle the public-domain Arabic and English Bible (with the six moods)
         run: python3 scripts/build_verse_library.py
+      - name: Index the Arabic Synaxarium (names of each day's saints and the page to read them)
+        run: python3 scripts/build_synaxarium.py
       - name: Bundle the Velthon mark and the original soft music
         run: python3 scripts/prepare_media.py
       - name: Build
