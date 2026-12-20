@@ -37,7 +37,7 @@ look 19_real "sky_test=,night_test=,lang=both" 12
 adb shell am start -S -W -n $P/.PreviewActivity --es set "mood=" --ez icons true; sleep 1
 look 24_icons "icons_test=1" 8
 look 25_all_colours "icons_test=,mood=" 10
-look 27_catholic_panel "church=catholic" 8; key 19; sleep 1; key 23; sleep 2; shot 27_catholic_panel; key 4; adb shell am start -S -W -n $P/.PreviewActivity --es set "church=orthodox"; sleep 3
+look 27_catholic_panel "church=catholic" 8; key 19; sleep 1; key 19; sleep 1; key 23; sleep 2; shot 27_catholic_panel; key 4; adb shell am start -S -W -n $P/.PreviewActivity --es set "church=orthodox"; sleep 3
 key 22; sleep 5; shot 26_all_colours_next
 adb shell am start -S -W -n $P/.MainActivity; sleep 6; shot 20_settings_after
 key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; key 20; sleep 2; shot 21_settings_scrolled
