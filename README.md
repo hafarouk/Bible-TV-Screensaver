@@ -1,4 +1,6 @@
-TV Bible Screensaver 2.4 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.4.apk
+TV Bible Screensaver 2.5 (Android TV, Google TV, Fire TV): TV-Bible-Screensaver-v2.5.apk
+
+New in 2.5: the arrows move a gold ring between the parts of the screen and OK opens each one (clock, weather, next 12 hours, holidays, big QR, verse options, mood); the day line opens all Coptic and Catholic events in Arabic with a QR code to the Synaxarium.
 
 New in 2.4: ▼ opens the mood bar to choose a mood; verses take their mood colour; the Coptic date in Arabic under the gold line; VELTHON weather icons; the gold line fades at both ends.
 
