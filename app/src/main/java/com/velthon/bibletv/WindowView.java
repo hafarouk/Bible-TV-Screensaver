@@ -960,7 +960,7 @@ public class WindowView extends View {
         paint.setStrokeWidth(3.5f); paint.setColor(0xFFF2B640);
         c.drawRoundRect(r, 26, 26, paint);
         paint.setStyle(Paint.Style.FILL);
-        String[] hints = {"OK  Clock", "OK  Weather & city", "OK  Next 12 hours", "OK  Holidays", "OK  Big QR code", "OK  قصة اليوم", "OK  Verse options   ◀ ▶ verses", "◀ ▶  choose     OK  select"};
+        String[] hints = {"OK  Clock", "OK  Weather & city", "OK  Next 12 hours", "OK  Holidays", "OK  Big QR code", "OK  أحداث اليوم", "OK  Verse options   ◀ ▶ verses", "◀ ▶  choose     OK  select"};
         String h = hints[focus];
         Typeface tf = focus == 5 ? arabicBold : sansBold;
         float w = measure(h, tf, 24) + 44, hx = Math.max(20, Math.min(W - 20 - w, r.centerX() - w / 2));
@@ -1156,40 +1156,66 @@ public class WindowView extends View {
             return synax.optJSONObject(md[0] + "-" + md[1]);
         } catch (Exception e) { synax = new org.json.JSONObject(); return null; }
     }
+    /** Today's saint or memorial in the General Roman Calendar, {Arabic, English}, or null. */
+    private String[] catholicSaint(Calendar t) {
+        String key = String.format(Locale.ROOT, "%02d-%02d", t.get(Calendar.MONTH) + 1, t.get(Calendar.DAY_OF_MONTH));
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getContext().getAssets().open("catholic_saints.tsv"), "UTF-8"))) {
+            for (String line; (line = r.readLine()) != null; ) {
+                String[] f = line.split("\t");
+                if (f.length >= 3 && f[0].equals(key)) return new String[] {f[1], f[2]};
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** One Arabic line, right-aligned at rx, cut to fit; returns the next line's y. */
+    private float arLine(Canvas c, String s, float rx, float y, Typeface tf, float size, int color, float maxw, float step) {
+        tp.setTypeface(tf); tp.setTextSize(size);
+        s = TextUtils.ellipsize(s, tp, maxw, TextUtils.TruncateAt.END).toString();
+        text(c, s, rx - measure(s, tf, size), y, tf, size, color, 0);
+        return y + step;
+    }
+
+    /** Today in both churches, in Arabic: Coptic feasts, fasts and saints, and the Catholic feast, season and saint. */
     private void drawCopticSheet(Canvas c) {
-        RectF r = new RectF(W / 2 - 760, H / 2 - 410, W / 2 + 760, H / 2 + 410);
+        RectF r = new RectF(W / 2 - 800, 120, W / 2 + 800, H - 130);
         panel(c, r);
         Calendar now = Calendar.getInstance();
-        String date = arDigits(Church.copticDate(now, true));
         org.json.JSONObject d = today();
         String url = d != null ? d.optString("url") : "https://st-takla.org/Full-Free-Coptic-Books/Synaxarium-or-Synaxarion/";
         if (!url.equals(copticQrUrl)) { copticQr = qrFor(url); copticQrUrl = url; }
-        // right side (Arabic reads from the right): the date, today's feast, the saints remembered
-        float rx = r.right - 60;
-        text(c, "السنكسار — " + date, rx - measure("السنكسار — " + date, arabicBold, 44), r.top + 86, arabicBold, 44, GOLD, 0);
-        float y = r.top + 160;
-        Church.Feast f = Church.today(getContext());
-        String[] season = Church.season(getContext());
-        if (f != null) { String s = f.in("ar"); text(c, s, rx - measure(s, arabicBold, 36), y, arabicBold, 36, CREAM, 0); y += 62; }
-        else if (season != null) { text(c, season[1], rx - measure(season[1], arabic, 32), y, arabic, 32, SOFT, 0); y += 56; }
-        if (d != null) {
-            org.json.JSONArray names = d.optJSONArray("names");
-            for (int i = 0; names != null && i < names.length() && i < 6; i++) {
-                String s = "✝  " + names.optString(i);
-                // the line is drawn from the right, cut to fit beside the QR
-                float maxw = r.width() - 560;
-                tp.setTypeface(arabic); tp.setTextSize(32);
-                s = TextUtils.ellipsize(s, tp, maxw, TextUtils.TruncateAt.END).toString();
-                text(c, s, rx - measure(s, arabic, 32), y, arabic, 32, CREAM, 0);
-                y += 58;
+        float rx = r.right - 60, maxw = r.width() - 620, y = r.top + 80;
+        boolean catholicFirst = prefs.getString("church", "orthodox").equals("catholic");
+        for (int pass = 0; pass < 2; pass++) {
+            boolean coptic = (pass == 0) != catholicFirst;
+            if (pass == 1) { paint.setColor(0x40FFFFFF); c.drawRect(r.left + 560, y - 26, rx, y - 24, paint); y += 26; }
+            if (coptic) {
+                y = arLine(c, "الكنيسة القبطية الأرثوذكسية — " + arDigits(Church.copticDate(now, true)), rx, y, arabicBold, 36, GOLD, maxw, 58);
+                Church.Feast f = Church.feastFor(now, true);
+                String[] sea = Church.seasonFor(now, true);
+                if (f != null) y = arLine(c, f.in("ar"), rx, y, arabicBold, 32, CREAM, maxw, 52);
+                if (sea != null) y = arLine(c, sea[1], rx, y, arabic, 30, SOFT, maxw, 50);
+                org.json.JSONArray names = d == null ? null : d.optJSONArray("names");
+                int max = pass == 0 ? 5 : 3;
+                for (int i = 0; names != null && i < names.length() && i < max; i++)
+                    y = arLine(c, "✝  " + names.optString(i), rx, y, arabic, 29, CREAM, maxw, 48);
+            } else {
+                String date = arDigits(new SimpleDateFormat("d MMMM", new Locale("ar")).format(now.getTime()));
+                y = arLine(c, "الكنيسة الكاثوليكية — " + date, rx, y, arabicBold, 36, GOLD, maxw, 58);
+                Church.Feast f = Church.feastFor(now, false);
+                String[] sea = Church.seasonFor(now, false);
+                String[] saint = catholicSaint(now);
+                if (f != null) y = arLine(c, f.in("ar"), rx, y, arabicBold, 32, CREAM, maxw, 52);
+                if (sea != null) y = arLine(c, sea[1], rx, y, arabic, 30, SOFT, maxw, 50);
+                if (saint != null && (f == null || !f.in("ar").equals(saint[0]))) y = arLine(c, "✝  " + saint[0], rx, y, arabic, 29, CREAM, maxw, 48);
             }
+            y += 20;
         }
-        bigQr(c, copticQr, r.left + 250, r.top + 150, 420);
-        String s1 = "امسح الرمز بهاتفك لقراءة القصة كاملة";
-        text(c, s1, r.left + 250 - measure(s1, arabic, 26) / 2, r.top + 640, arabic, 26, SOFT, 0);
+        bigQr(c, copticQr, r.left + 280, r.top + 110, 440);
+        String s1 = "امسح الرمز بهاتفك لقراءة السنكسار كاملًا";
+        text(c, s1, r.left + 280 - measure(s1, arabic, 26) / 2, r.top + 620, arabic, 26, SOFT, 0);
         String src = "St-Takla.org";
-        text(c, src, r.left + 250 - measure(src, sans, 22) / 2, r.top + 676, sans, 22, 0xFF9CA0B2, 0);
-        text(c, "↩", r.right - 60, r.bottom - 30, sans, 26, SOFT, 0);
+        text(c, src, r.left + 280 - measure(src, sans, 22) / 2, r.top + 656, sans, 22, 0xFF9CA0B2, 0);
     }
     private Bitmap qrFor(String url) {
         try {

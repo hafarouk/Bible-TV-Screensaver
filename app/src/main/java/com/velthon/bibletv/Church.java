@@ -101,6 +101,39 @@ final class Church {
         return null;
     }
 
+    /** A day's feast in either church, whatever the setting (for the panel that shows both). */
+    static Feast feastFor(Calendar day, boolean orthodox) {
+        String id = feastOn(day, orthodox);
+        if (id == null && orthodox) { int d = coptic(day)[1]; if (d == 12) id = "m_michael"; else if (d == 21) id = "m_mary"; }
+        return id == null ? null : feast(id, 0);
+    }
+
+    /** The season or fast today in either church, {en, ar}, or null; the Catholic year always has one. */
+    static String[] seasonFor(Calendar t, boolean orthodox) {
+        int year = t.get(Calendar.YEAR);
+        int diff = daysBetween(orthodox ? orthodoxEaster(year) : westernEaster(year), t);
+        int m = t.get(Calendar.MONTH) + 1, d = t.get(Calendar.DAY_OF_MONTH);
+        if (diff >= -7 && diff <= -1) return new String[] {"Holy Week", "أسبوع الآلام"};
+        if (orthodox) {
+            if (diff >= -69 && diff <= -67) return new String[] {"Jonah's Fast", "صوم يونان"};
+            if (diff >= -55 && diff < -7) return new String[] {"Great Lent", "الصوم الكبير"};
+            if (diff >= 0 && diff <= 49) return new String[] {"The Holy Fifty Days", "الخماسين المقدسة"};
+            Calendar apostles = new GregorianCalendar(year, Calendar.JULY, 12);
+            if (diff >= 50 && daysBetween(t, apostles) > 0) return new String[] {"Apostles' Fast", "صوم الرسل"};
+            if (m == 8 && d >= 7 && d <= 21) return new String[] {"St. Mary's Fast", "صوم العذراء"};
+            if ((m == 11 && d >= 25) || m == 12 || (m == 1 && d <= 6)) return new String[] {"Nativity Fast", "صوم الميلاد"};
+            return null;
+        }
+        if (diff >= -46 && diff < -7) return new String[] {"Lent", "زمن الصوم الكبير"};
+        if (diff >= 0 && diff <= 49) return new String[] {"Eastertide", "الزمن الفصحي"};
+        Calendar xmas = new GregorianCalendar(year, Calendar.DECEMBER, 25);
+        int back = xmas.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY; if (back == 0) back = 7;
+        int toXmas = daysBetween(t, xmas);
+        if (toXmas > 0 && toXmas <= back + 21) return new String[] {"Advent", "زمن المجيء"};
+        if (toXmas <= 0 || (m == 1 && d <= 12)) return new String[] {"Christmas season", "زمن الميلاد"};
+        return new String[] {"Ordinary Time", "الزمن العادي"};
+    }
+
     /** The feast of a given day (calendar of {@code orthodox}), or null. */
     private static String feastOn(Calendar day, boolean orthodox) {
         int year = day.get(Calendar.YEAR);
