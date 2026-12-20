@@ -13,7 +13,13 @@ def get(url):
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-                return r.read().decode("utf-8", "replace")
+                raw = r.read()
+                cs = re.search(rb'charset=["\']?([A-Za-z0-9_-]+)', raw[:3000])
+                enc = cs.group(1).decode().lower() if cs else (r.headers.get_content_charset() or "")
+                for e in ([enc] if enc else []) + ["utf-8", "cp1256"]:
+                    try: return raw.decode(e)
+                    except Exception: pass
+                return raw.decode("cp1256", "replace")      # St-Takla's Arabic pages are windows-1256
         except Exception as e:
             err = e; time.sleep(2)
     raise err
