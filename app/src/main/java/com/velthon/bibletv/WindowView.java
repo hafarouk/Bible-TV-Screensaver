@@ -1226,7 +1226,7 @@ public class WindowView extends View {
         if (ok) {
             if (down) {
                 if (e.getRepeatCount() == 0) okLongDone = false;
-                else if (!okLongDone && e.getEventTime() - e.getDownTime() > 650) { okLongDone = true; open(GUIDE); }
+                else if (!okLongDone && (e.isLongPress() || e.getEventTime() - e.getDownTime() > 650)) { okLongDone = true; focusOn(-1); open(GUIDE); }
                 return true;
             }
             if (!up || okLongDone) return true;

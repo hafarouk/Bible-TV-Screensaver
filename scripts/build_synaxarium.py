@@ -27,35 +27,38 @@ def main():
         root = get(BASE)
     except Exception as e:
         print("Synaxarium site not reachable, keeping the old file:", e); return
-    months = sorted(set(re.findall(r'href="(?:https?://st-takla\.org)?/?(?:Full-Free-Coptic-Books/Synaxarium-or-Synaxarion/)?((?:0[1-9]|1[0-3])-[A-Za-z-]+)/?"', root)))
-    if not months:
-        months = sorted(set(m for m in re.findall(r'Synaxarium-or-Synaxarion/((?:0[1-9]|1[0-3])-[A-Za-z-]+)/', root)))
-    print("months:", months)
+    # the month pages: El-Seneksar-or-Sanaksar-01-Tout.html ... and the Kiahk folder index 04-Keyahk/
+    pages = set(re.findall(r'(El-Seneksar-or-Sanaksar-(?:0[1-9]|1[0-3])-[A-Za-z]+\.html)', root))
+    pages |= set(re.findall(r'Synaxarium-or-Synaxarion/((?:0[1-9]|1[0-3])-[A-Za-z]+/)', root))
+    if not pages: pages = {"04-Keyahk/"}
+    print("month pages:", sorted(pages))
     out = {}
-    for m in months:
-        mi = int(m[:2])
+    seen = set()
+    todo = sorted(pages)
+    while todo:
+        pg = todo.pop(0)
+        if pg in seen: continue
+        seen.add(pg)
         try:
-            page = get(BASE + m + "/")
+            page = get(BASE + pg)
         except Exception as e:
-            print("skip", m, e); continue
-        # each day's page: NN-Name.html inside the month folder, with the commemorations as link text in its row
-        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S | re.I):
-            links = re.findall(r'href="([^"]*?(\d{2})-[A-Za-z-]+\.html)"[^>]*>(.*?)</a>', row, re.S | re.I)
-            if not links: continue
-            href, day, _ = links[0]
-            d = int(day)
-            url = href if href.startswith("http") else BASE + m + "/" + href.split("/")[-1]
-            names = []
-            for _, _, t in links:
-                t = clean(t)
-                if t and not re.fullmatch(r"[\d\s\-/]+", t) and re.search(r"[\u0600-\u06FF]", t) and t not in names: names.append(t)
+            print("skip", pg, e); continue
+        # other month pages linked from this one (each page lists all thirteen)
+        for more in re.findall(r'(El-Seneksar-or-Sanaksar-(?:0[1-9]|1[0-3])-[A-Za-z]+\.html)', page):
+            if more not in seen: todo.append(more)
+        # each day: a link into the month's folder, NN-Name/DD-Name.html, whose text names the commemorations
+        for href, mm, dd, text in re.findall(r'href="([^"]*?((?:0[1-9]|1[0-3]))-[A-Za-z]+/(\d{2})-[A-Za-z-]+\.html)"[^>]*>(.*?)</a>', page, re.S | re.I):
+            mi, d = int(mm), int(dd)
+            if not (1 <= d <= 30): continue
+            url = href if href.startswith("http") else BASE + href.split("Synaxarium-or-Synaxarion/")[-1].lstrip("/")
             key = "%d-%d" % (mi, d)
             e = out.setdefault(key, {"url": url, "names": []})
-            for n in names:
-                if n not in e["names"]: e["names"].append(n)
-        # days with no table row: the day's page by its usual name
-        for d in range(1, 31 if mi < 13 else 7):
-            out.setdefault("%d-%d" % (mi, d), {"url": BASE + m + "/%02d-%s.html" % (d, m[3:]), "names": []})
+            t = clean(text)
+            # the link text may hold several numbered feasts: "27- ... 28- ..."
+            for part in re.split(r"\s*\d+\s*[-–.]\s*", t):
+                part = part.strip(" -–.")
+                if part and re.search(r"[\u0600-\u06FF]", part) and part not in e["names"]: e["names"].append(part)
+    print("days found:", len(out))
     if len(out) < 300:
         print("Too few days found (%d), keeping the old file" % len(out)); return
     with open(OUT, "w", encoding="utf-8") as f:
