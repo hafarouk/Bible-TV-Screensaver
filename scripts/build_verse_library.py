@@ -63,6 +63,8 @@ def main():
   picked[m]=len(got)
   for r in got: result.append({"ar":texts[r][0],"en":texts[r][1],"ref":r,"mood":m,"pick":1})
  print("mood verses:",picked,"not in the Bible data:",[r for r in mood_of if r not in texts])
+ # "All verses" shows the same 600 hand-picked verses, so every verse on screen was chosen by hand
+ result=[v for v in result if v.get("pick")]
  short=[m for m,n in picked.items() if n<100]
  if short: raise RuntimeError("Fewer than 100 verses for: "+", ".join(short))
  target=pathlib.Path("app/src/main/assets/bible_verses.json")
