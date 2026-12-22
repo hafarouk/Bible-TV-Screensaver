@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="cc">US</string>
+    <int name="sunrise" value="463" />
+    <string name="hol_name">Christmas Day</string>
+    <string name="hol_local">Christmas Day</string>
+    <boolean name="hol_today" value="false" />
+    <string name="city">Quincy</string>
+    <long name="place_at" value="1797908802418" />
+    <string name="wx_fc12">20,29,0,0;21,28,3,0;22,27,0,0;23,26,0,0;0,25,0,0;1,25,0,0;2,25,0,0;3,25,0,0;4,24,0,0;5,23,0,0;6,23,0,0;7,23,0,0</string>
+    <float name="lon" value="-119.852554" />
+    <string name="hol_date">2026-12-25</string>
+    <long name="hol_at" value="1797908802633" />
+    <int name="wx_temp" value="29" />
+    <string name="place_how">internet</string>
+    <long name="wx_at" value="1797908802633" />
+    <int name="sunset" value="972" />
+    <string name="region">WA</string>
+    <float name="lat" value="47.234303" />
+    <string name="hol_list">2026-12-25|Christmas Day|Christmas Day&#10;2027-01-01|New Year's Day|New Year's Day&#10;2027-01-18|Martin Luther King, Jr. Day|Martin Luther King, Jr. Day&#10;2027-02-15|Presidents Day|Washington's Birthday&#10;2027-05-31|Memorial Day|Memorial Day&#10;2027-06-18|Juneteenth National Independence Day|Juneteenth National Independence Day</string>
+    <int name="wx_code" value="0" />
+    <boolean name="wx_f" value="true" />
+    <string name="wx_fc">22,27,0,0;1,25,0,0;4,24,0,0;7,23,0,0</string>
+    <int name="utc_off" value="-28800" />
+</map>

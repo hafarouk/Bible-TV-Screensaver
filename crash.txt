@@ -1,0 +1,120 @@
+12-22 03:06:26.225  2654  2683 E BugleRcsEngine: [47] xdj.a: File not found.: java.io.FileNotFoundException: /data/user/0/com.google.android.apps.messaging/files/httpft_pending: open failed: ENOENT (No such file or directory)
+12-22 03:06:26.225  2654  2683 E BugleRcsEngine: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 03:06:26.370  1806  2436 E FirebaseInstanceId: Topic sync or token retrieval failed on hard failure exceptions: AUTHENTICATION_FAILED. Won't retry the operation.
+12-22 03:06:26.390  1765  2246 E FirebaseInstanceId: Topic sync or token retrieval failed on hard failure exceptions: AUTHENTICATION_FAILED. Won't retry the operation.
+12-22 03:06:26.407  2654  2798 E FirebaseInstanceId: Topic sync or token retrieval failed on hard failure exceptions: AUTHENTICATION_FAILED. Won't retry the operation.
+12-22 03:06:26.520  1230  1537 W Auth    : java.io.IOException: Couldn't create ClientAuthInfo
+12-22 03:06:26.589   742  1332 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+12-22 03:06:26.629  1230  3025 W Auth    : java.io.IOException: Couldn't create ClientAuthInfo
+12-22 03:06:26.653  2541  2718 E PhenotypeFlagCommitter: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-22 03:06:26.737  2654  2683 E BugleRcsEngine: [47] xdj.a: File not found.: java.io.FileNotFoundException: /data/user/0/com.google.android.apps.messaging/files/httpft_pending: open failed: ENOENT (No such file or directory)
+12-22 03:06:26.737  2654  2683 E BugleRcsEngine: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 03:06:26.912  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e555133
+12-22 03:06:26.912  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6df04ee
+12-22 03:06:26.913  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@8e8481c
+12-22 03:06:26.913  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@3a81fa
+12-22 03:06:26.913  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@23fca08
+12-22 03:06:26.913  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@89ec3c6
+12-22 03:06:26.913  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e0b7eb4
+12-22 03:06:26.913  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6b35652
+12-22 03:06:26.913  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@93bd220
+12-22 03:06:26.913  2654  3068 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@20c859e
+12-22 03:06:27.117  1765  2246 E FirebaseInstanceId: Topic sync or token retrieval failed on hard failure exceptions: AUTHENTICATION_FAILED. Won't retry the operation.
+12-22 03:06:27.180  1436  3030 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 03:06:27.319  1436  3030 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 03:06:27.604  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e555133
+12-22 03:06:27.604  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6df04ee
+12-22 03:06:27.604  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@8e8481c
+12-22 03:06:27.604  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@3a81fa
+12-22 03:06:27.604  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@23fca08
+12-22 03:06:27.604  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@89ec3c6
+12-22 03:06:27.605  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e0b7eb4
+12-22 03:06:27.605  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6b35652
+12-22 03:06:27.605  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@93bd220
+12-22 03:06:27.605  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@20c859e
+12-22 03:06:28.112  2654  2798 E FirebaseInstanceId: Topic sync or token retrieval failed on hard failure exceptions: AUTHENTICATION_FAILED. Won't retry the operation.
+12-22 03:06:28.133   528   695 W FileUtils: android.system.ErrnoException: chmod failed: ENOENT (No such file or directory)
+12-22 03:06:28.228  2654  2798 E FirebaseInstanceId: Topic sync or token retrieval failed on hard failure exceptions: AUTHENTICATION_FAILED. Won't retry the operation.
+12-22 03:06:28.305  1230  2206 E AsyncOperation: OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 03:06:28.322  1230  2206 E AsyncOperation: OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-22 03:06:28.693  1765  2246 E FirebaseInstanceId: Topic sync or token retrieval failed on hard failure exceptions: AUTHENTICATION_FAILED. Won't retry the operation.
+12-22 03:06:28.862  1797  2282 D StrictMode: 	at android.os.Parcel.readExceptionCode(Parcel.java:2318)
+12-22 03:06:28.862  1797  2282 D StrictMode: 	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:139)
+12-22 03:06:28.999  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e555133
+12-22 03:06:28.999  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6df04ee
+12-22 03:06:28.999  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@8e8481c
+12-22 03:06:29.000  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@3a81fa
+12-22 03:06:29.000  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@23fca08
+12-22 03:06:29.000  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@89ec3c6
+12-22 03:06:29.000  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e0b7eb4
+12-22 03:06:29.001  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6b35652
+12-22 03:06:29.001  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@93bd220
+12-22 03:06:29.001  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@20c859e
+12-22 03:06:29.041   790  3395 E BackupHelper: java.io.FileNotFoundException: /data/user_de/0/com.google.android.permissioncontroller/files/delayed_restore_permissions.xml: open failed: ENOENT (No such file or directory)
+12-22 03:06:29.041   790  3395 E BackupHelper: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 03:06:29.077  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e555133
+12-22 03:06:29.077  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6df04ee
+12-22 03:06:29.077  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@8e8481c
+12-22 03:06:29.077  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@3a81fa
+12-22 03:06:29.077  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@23fca08
+12-22 03:06:29.077  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@89ec3c6
+12-22 03:06:29.078  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e0b7eb4
+12-22 03:06:29.083  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6b35652
+12-22 03:06:29.083  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@93bd220
+12-22 03:06:29.083  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@20c859e
+12-22 03:06:29.155  1950  3334 W ModernMediaScanner: Failed to visit /system/media: java.nio.file.NoSuchFileException: /system/media
+12-22 03:06:29.190  1950  1950 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.velthon.bibletv. Reason: package android.intent.action.PACKAGE_ADDED
+12-22 03:06:29.198   742   742 D AvrcpMediaPlayerList: Name of package changed: com.velthon.bibletv
+12-22 03:06:29.203  1611  1611 I GsaVoiceInteractionSrv: O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 (has extras) }
+12-22 03:06:29.213  1950  3334 W ModernMediaScanner: Failed to visit /oem/media: java.nio.file.NoSuchFileException: /oem/media
+12-22 03:06:29.318   528  1862 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.velthon.bibletv/.MainActivity} from uid 2000
+12-22 03:06:29.641   528   575 I ActivityManager: Start proc 3426:com.velthon.bibletv/u0a167 for pre-top-activity {com.velthon.bibletv/com.velthon.bibletv.MainActivity}
+12-22 03:06:29.664  1230  3054 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-22 03:06:29.670  1230  3114 W GCM     : Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+12-22 03:06:29.899  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:29.916  1436  3391 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 03:06:30.130  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e555133
+12-22 03:06:30.130  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6df04ee
+12-22 03:06:30.130  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@8e8481c
+12-22 03:06:30.130  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@3a81fa
+12-22 03:06:30.130  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@23fca08
+12-22 03:06:30.130  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@89ec3c6
+12-22 03:06:30.131  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e0b7eb4
+12-22 03:06:30.131  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6b35652
+12-22 03:06:30.131  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@93bd220
+12-22 03:06:30.131  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@20c859e
+12-22 03:06:30.144  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e555133
+12-22 03:06:30.144  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6df04ee
+12-22 03:06:30.144  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@8e8481c
+12-22 03:06:30.144  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@3a81fa
+12-22 03:06:30.144  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@23fca08
+12-22 03:06:30.144  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@89ec3c6
+12-22 03:06:30.144  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@e0b7eb4
+12-22 03:06:30.147  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@6b35652
+12-22 03:06:30.148  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@93bd220
+12-22 03:06:30.148  2654  2654 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: aeed@20c859e
+12-22 03:06:30.160   528  1737 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-22 03:06:30.163   528   574 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-22 03:06:30.163   528   574 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-22 03:06:30.164   528   574 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-22 03:06:30.164   528   574 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-22 03:06:30.164   528   574 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-22 03:06:30.243  1436  3391 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 03:06:30.265  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.485  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.557  1230  2164 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 03:06:30.601  1230  2164 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-22 03:06:30.642  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.670  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.680  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.707  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.754  2654  2827 W Bugle   : java.io.IOException: AUTHENTICATION_FAILED
+12-22 03:06:30.755  2654  2834 W Bugle   : java.io.IOException: AUTHENTICATION_FAILED
+12-22 03:06:30.758  1436  3045 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.velthon.bibletv flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-22 03:06:30.759  1436  2632 I FontsPackageChangeOp: Package com.velthon.bibletv has no metadata
+12-22 03:06:30.789  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.834  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.880  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.905  1436  3045 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://ab2QbMFFTzhM4PSvxWIeeUFy4IAMIwKuGFkxwNRxKgJGVft-zRyi6bu0IpfKZutpH94ZN52Uvpxq5FbRwWl3Wg==@com.velthon.bibletv/ was not found. Marking affiliation data as stale...
+12-22 03:06:30.957  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
+12-22 03:06:30.998  1230  2206 E AsyncOperation: OperationException[Status{statusCode=Empty (package not registered?) or malformed snapshot token: , resolution=null}]
