@@ -10,6 +10,19 @@ v[:, :L] = v[:, L:2*L][:, ::-1]; v[:, R:] = v[:, 2*R-W:R][:, ::-1]
 blk = v[:340, 150:300][:, ::-1].astype(np.float32); a = np.clip((np.arange(150) - 110) / 40, 0, 1)[None, :, None]
 fy = np.clip((340 - np.arange(340)) / 60, 0, 1)[:, None, None]
 v[:340, :150] = (v[:340, :150] * np.maximum(a, 1 - fy) + blk * (1 - np.maximum(a, 1 - fy))).astype(np.uint8)
+# 2.6: the plant and the mug's old place are now open glass on the sill picture, so the view behind them is
+# painted in: the same rows from the open stretch between the Bible and the mug, laid across, only where they stood
+fg = np.asarray(Image.open(src.replace("window_clear.jpg", "window_foreground.png")).convert("RGBA"))
+obj = np.zeros(v.shape[:2], np.uint8)
+oy = H - fg.shape[0]
+obj[oy:, :][fg[..., 3] > 20] = 255
+obj[:, :1004] = 0; obj[:, 1612:] = 0; obj[oy + 404:, :] = 0
+obj = cv2.dilate(obj, np.ones((25, 25), np.uint8))
+tile = v[:, 662:990]
+band = np.concatenate([tile, tile[:, ::-1], tile], 1)[:, :608]
+fill = v.copy(); fill[:, 1004:1612] = band
+k = cv2.GaussianBlur(obj, (0, 0), 8).astype(np.float32)[..., None] / 255
+v = (v * (1 - k) + fill * k).astype(np.uint8)
 # the sun hidden behind cloud for grey weather
 sunless = cv2.inpaint(v, (cv2.cvtColor(v, cv2.COLOR_RGB2GRAY) > 228).astype(np.uint8) * 255, 9, cv2.INPAINT_TELEA)
 f = v.astype(np.float32)

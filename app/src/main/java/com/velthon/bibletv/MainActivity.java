@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(30), dp(30));
         lp.rightMargin = 14;
         titleRow.addView(logo, lp);
-        TextView title = text("✝  TV BIBLE SCREENSAVER v2.5   |   آيات الكتاب المقدس", 26, GOLD);
+        TextView title = text("✝  TV BIBLE SCREENSAVER v2.6   |   آيات الكتاب المقدس", 26, GOLD);
         title.setTypeface(null, Typeface.BOLD);
         titleRow.addView(title);
         panel.addView(titleRow);

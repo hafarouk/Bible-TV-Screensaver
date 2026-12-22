@@ -103,9 +103,10 @@ public class WindowView extends View {
         fx = new WeatherFx(1.6f);
         tvMark = asset("tv_mark.png", 2);
         shade = glow(0xFF000000);
+        light = glow(0xFFFFFFFF);
         warm = glow(0xFFFFBE6E);
     }
-    private final Bitmap shade, warm;
+    private final Bitmap shade, warm, light;
     private final Paint glowPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     /** A round soft glow, strongest in the middle, as a small picture. */
     private static Bitmap glow(int color) {
@@ -177,6 +178,8 @@ public class WindowView extends View {
                 if (sky != null && sky != b) sky.recycle();
                 sky = b;
                 frost = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(sky, 70, 40, true), 280, 158, true);
+                boolean dark = brightBehindVerse();
+                if (dark != darkText && verse != null) { darkText = dark; block = build(verse); oldBlock = null; dotsAt = -1; } else darkText = dark;
                 fx.setKind(k, (int) W, (int) (H * .84f));
             }
         }
@@ -233,6 +236,7 @@ public class WindowView extends View {
             float sh = sill.getHeight() * W / sill.getWidth();
             c.drawBitmap(sill, null, new RectF(0, H - sh, W, H), bmp);
             if (sillLit) candleGlow(c, now, H - sh, sh);
+            steam(c, now, W * 1416f / 1672f, H - sh + sh * 318f / 561f);
         }
         drawVerse(c, now);
         drawBar(c);
@@ -245,6 +249,23 @@ public class WindowView extends View {
         if (toastAt >= 0) drawToast(c, now);
         c.restore();
         if (running) postInvalidateDelayed(dotsAt >= 0 ? 16 : 40);
+    }
+
+    /** Steam rising from the coffee: three soft wisps drifting up and fading. */
+    private final Paint steamPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private void steam(Canvas c, long now, float x, float y) {
+        double t = now / 1000.0;
+        for (int w = 0; w < 3; w++) {
+            float off = (w - 1) * 18;
+            for (int i = 0; i < 16; i++) {
+                double f = ((i / 16.0) + t * (.16 + w * .025) + w * .33) % 1.0;
+                float py = y - (float) (f * 170);
+                float px = x + off + (float) (Math.sin(f * 6 + w * 2.1 + t * 1.2) * 16 * f + Math.sin(t * .7 + w) * 4);
+                float r = (float) (9 + 30 * f);
+                steamPaint.setAlpha((int) (58 * Math.sin(Math.PI * f) * (1 - f * .35)));
+                c.drawBitmap(light, null, new RectF(px - r, py - r, px + r, py + r), steamPaint);
+            }
+        }
     }
 
     private void candleGlow(Canvas c, long now, float top, float sh) {
@@ -266,18 +287,38 @@ public class WindowView extends View {
         Verses.Verse v;
     }
 
-    private int verseColor(Verses.Verse v) {
+    /** The verse itself: white, or deep navy when the view behind the window is bright. */
+    private int verseColor(Verses.Verse v) { return darkText ? 0xFF14213A : 0xFFFFFFFF; }
+
+    /** The reference takes the mood's colour (with All, the verse's own feeling); gold when it has none. */
+    private int refColor(Verses.Verse v) {
         int m = Verses.moodIndex(mood());
-        if (m < 0 && !"saved".equals(mood()) && v != null) m = Verses.moodIndex(v.mood);   // All: the verse's own feeling
-        if (m < 0) return CREAM;
-        int k = Verses.MOOD_COLOR[m];
-        return Color.rgb((int) (Color.red(k) * .65f + 255 * .35f), (int) (Color.green(k) * .65f + 255 * .35f), (int) (Color.blue(k) * .65f + 255 * .35f));
+        if (m < 0 && !"saved".equals(mood()) && v != null) m = Verses.moodIndex(v.mood);
+        int k = m < 0 ? GOLD : Verses.MOOD_COLOR[m];
+        if (darkText) return Color.rgb(Color.red(k) * 7 / 10, Color.green(k) * 7 / 10, Color.blue(k) * 7 / 10);   // deeper on a bright sky
+        if (m == 5) return 0xFF5C9BF0;                                   // Sad's blue, lifted so it reads on a dark sky
+        return k;
+    }
+    private boolean darkText;
+    /** Is the view behind the verse bright (a sunny or snowy day)? Measured on the picture itself. */
+    private boolean brightBehindVerse() {
+        Bitmap b = "off".equals(prefs.getString("view", "on")) ? frost : sky;
+        if (b == null) return false;
+        Bitmap s = Bitmap.createScaledBitmap(b, 48, 27, true);
+        double sum = 0; int n = 0;
+        for (int y = 7; y < 19; y++) for (int x = 8; x < 40; x++) {
+            int p = s.getPixel(x, y);
+            sum += (.299 * Color.red(p) + .587 * Color.green(p) + .114 * Color.blue(p)) / 255.0; n++;
+        }
+        if (s != b) s.recycle();
+        boolean frosted = "off".equals(prefs.getString("view", "on"));
+        return sum / n + (frosted ? .1 : 0) > .5;
     }
 
     private StaticLayout layout(String s, Typeface f, float size, int color, float width, float spacing) {
         TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         p.setTypeface(f); p.setTextSize(size); p.setColor(color);
-        p.setShadowLayer(14, 0, 2, 0xB0000000);
+        if (darkText) p.setShadowLayer(12, 0, 0, 0xCCFFFFFF); else p.setShadowLayer(14, 0, 2, 0xB0000000);
         return StaticLayout.Builder.obtain(s, 0, s.length(), p, (int) width).setAlignment(Layout.Alignment.ALIGN_CENTER)
                 .setLineSpacing(0, spacing).setIncludePad(false).build();
     }
@@ -285,7 +326,7 @@ public class WindowView extends View {
     private Block build(Verses.Verse v) {
         String l = lang();
         boolean en = !l.equals("ar"), ar = !l.equals("en");
-        int col = verseColor(v);
+        int col = verseColor(v), rc = refColor(v);
         float room = 600;                           // between the Coptic line and the mood bar
         float scale = 1f;
         Block b = new Block();
@@ -293,9 +334,9 @@ public class WindowView extends View {
         for (int tries = 0; tries < 14; tries++) {
             float big = (en && ar ? 54 : 70) * scale;
             b.en = en ? layout(v.en, verseEn, big, col, 1400, 1.12f) : null;
-            b.enRef = en ? layout(Verses.refEn(v.ref), sansBold, Math.max(24, 32 * scale), GOLD, 1200, 1f) : null;
+            b.enRef = en ? layout(Verses.refEn(v.ref), sansBold, Math.max(24, 32 * scale), rc, 1200, 1f) : null;
             b.ar = ar ? layout(v.ar, arabicBold, (en ? 50 : 66) * scale, col, 1400, 1.2f) : null;
-            b.arRef = ar ? layout(Verses.refAr(v.ref), arabicBold, Math.max(24, 30 * scale), GOLD, 1200, 1f) : null;
+            b.arRef = ar ? layout(Verses.refAr(v.ref), arabicBold, Math.max(24, 30 * scale), rc, 1200, 1f) : null;
             boolean tooMany = (b.en != null && b.en.getLineCount() > (ar ? 3 : 4)) || (b.ar != null && b.ar.getLineCount() > (en ? 3 : 4));
             float h = 0;
             if (b.en != null) h += b.en.getHeight() + 14 + b.enRef.getHeight();
@@ -318,9 +359,9 @@ public class WindowView extends View {
         if (b == null || alpha <= 0) return;
         // a soft shade behind the words so they read on any sky
         float cyy = (b.top + b.bottom) / 2, ry = Math.max(300, (b.bottom - b.top) * .85f + 120);
-        boolean bright = skyKind.equals("sunny") || skyKind.equals("partly") || skyKind.equals("snow") || skyKind.equals("fog") || skyKind.equals("cloudy");
-        glowPaint.setAlpha(alpha * (bright ? 150 : 100) / 255);
-        c.drawBitmap(shade, null, new RectF(W / 2 - 1150, cyy - ry, W / 2 + 1150, cyy + ry), glowPaint);
+        // a soft shade behind the words: dark under white text, light under navy text
+        glowPaint.setAlpha(alpha * (darkText ? 120 : 110) / 255);
+        c.drawBitmap(darkText ? light : shade, null, new RectF(W / 2 - 1150, cyy - ry, W / 2 + 1150, cyy + ry), glowPaint);
         StaticLayout[] ls = {b.en, b.enRef, b.ar, b.arRef};
         for (int i = 0; i < 4; i++) {
             if (ls[i] == null) continue;

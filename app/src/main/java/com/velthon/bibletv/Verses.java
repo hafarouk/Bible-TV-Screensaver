@@ -13,7 +13,7 @@ import java.util.Random;
 
 /** The verses (Arabic Van Dyck and King James, both public domain), the six moods, and the saved verses. */
 final class Verses {
-    static final class Verse { String ar, en, ref, mood; }
+    static final class Verse { String ar, en, ref, mood; boolean pick; }
 
     /** id, English, Arabic, colour: the "Read me when you feel..." moods. */
     static final String[] MOOD_ID = {"happy", "thankful", "angry", "anxious", "lonely", "sad"};
@@ -37,7 +37,7 @@ final class Verses {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
                 Verse v = new Verse();
-                v.ar = o.getString("ar"); v.en = o.getString("en"); v.ref = o.getString("ref"); v.mood = o.optString("mood", "");
+                v.ar = o.getString("ar"); v.en = o.getString("en"); v.ref = o.getString("ref"); v.mood = o.optString("mood", ""); v.pick = o.optInt("pick", 0) == 1;
                 l.add(v);
             }
         } catch (Exception ignored) { }
@@ -60,7 +60,7 @@ final class Verses {
             java.util.HashSet<String> refs = new java.util.HashSet<>(java.util.Arrays.asList(
                     c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("saved", "").split("\n")));
             for (Verse v : all(c)) if (refs.contains(v.ref)) order.add(v);
-        } else for (Verse v : all(c)) if (m.isEmpty() || m.equals(v.mood)) order.add(v);
+        } else for (Verse v : all(c)) if (m.isEmpty() || (v.pick && m.equals(v.mood))) order.add(v);   // a mood: only its 100 hand-picked verses
         if (order.isEmpty()) order.addAll(all(c));
         Collections.shuffle(order, rnd);
         at = -1;
